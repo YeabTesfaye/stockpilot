@@ -63,6 +63,8 @@ export default function MaterialHistoryPage() {
         setMaterialSku(data.materialSku);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        setLoading(false);
       }
     })();
     return () => controller.abort();

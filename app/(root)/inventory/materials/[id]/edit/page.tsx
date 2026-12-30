@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -23,11 +23,8 @@ interface Material {
   updatedAt: string;
 }
 
-export default function EditMaterialPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function EditMaterialPage() {
+  const params = useParams<{ id: string }>();
   const router = useRouter();
   const [material, setMaterial] = React.useState<Material | null>(null);
   const [loading, setLoading] = React.useState(true);

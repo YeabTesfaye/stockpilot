@@ -325,7 +325,7 @@ export default function ReportsOverviewPage() {
                   </div>
                   <div className="mt-2 text-sm text-muted-foreground">
                     {f.averageDailyDemand > 0
-                      ? `${f.averageDailyDemand.toFixed(2)} {f.unit}/day · ${f.totalProjectedDemand.toFixed(0)} {f.unit} next 7 days`
+                      ? `${f.averageDailyDemand.toFixed(2)} ${f.unit}/day · ${f.totalProjectedDemand.toFixed(0)} ${f.unit} next 7 days`
                       : 'No projected demand.'}
                   </div>
                   <div className="mt-2 flex gap-1">

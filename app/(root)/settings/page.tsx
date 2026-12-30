@@ -27,9 +27,7 @@ interface Session {
 }
 
 interface AdminUsersResponse {
-  ok: boolean;
-  roleThatWasChecked: string[];
-  message: string;
+  users: { id: string; name: string; email: string; role: string }[];
 }
 
 export default function SettingsPage() {
@@ -44,6 +42,7 @@ export default function SettingsPage() {
 
   React.useEffect(() => {
     fetchSession();
+    fetchAdminUsers();
   }, []);
 
   async function fetchSession() {
@@ -95,7 +94,7 @@ export default function SettingsPage() {
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <PageHeader
           title="Settings"
-          description="Manage your account and team members."
+          description="Your account and team."
         />
         <div className="space-y-4">
           <Skeleton className="h-24 w-full" />
@@ -115,7 +114,7 @@ export default function SettingsPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <PageHeader
         title="Settings"
-        description="Manage your account and team members for {primaryMembership?.tenant.name ?? 'your company'}."
+        description={`Your account and the team at ${primaryMembership?.tenant.name ?? 'your company'}.`}
         actions={
           <Button variant="outline" onClick={fetchAdminUsers} disabled={usersLoading}>
             <Users className="mr-2 h-4 w-4" />
@@ -178,34 +177,26 @@ export default function SettingsPage() {
           </div>
           <CardDescription>
             People who share access to {primaryMembership?.tenant.name ?? 'this company'}.
-            Only owners can manage members.
+            Only owners can see this list.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {adminPayload ? (
-            <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-              <p className="text-muted-foreground">{adminPayload.message}</p>
-              <p className="mt-2 font-mono text-xs text-muted-foreground">
-                roles checked: {adminPayload.roleThatWasChecked.join(', ')}
-              </p>
-              <p className="mt-3 text-xs text-muted-foreground">
-                In a future release this list is backed by a real tenant users
-                table. The /api/admin/users endpoint already enforces the
-                owner-only RBAC gate (Day 3 break task).
-              </p>
-            </div>
+            <ul className="divide-y rounded-lg border text-sm">
+              {adminPayload.users.map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-4 p-3">
+                  <div>
+                    <div className="font-medium">{u.name}</div>
+                    <div className="text-xs text-muted-foreground">{u.email}</div>
+                  </div>
+                  <Badge variant="secondary">{u.role.replace(/_/g, ' ').toLowerCase()}</Badge>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="rounded-lg border border-dashed border-muted bg-muted/30 p-4 text-sm text-muted-foreground">
-              <p className="mb-2">Team member list is empty for now.</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchAdminUsers}
-                disabled={usersLoading}
-              >
-                Load team info
-              </Button>
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {usersLoading ? 'Loading…' : 'Only owners can see the member list.'}
+            </p>
           )}
         </CardContent>
       </Card>

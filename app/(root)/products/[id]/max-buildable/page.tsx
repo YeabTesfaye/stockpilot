@@ -1,51 +1,15 @@
 import { notFound, redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { PageHeader } from '@/components/ui/page-header';
-import { DataTable, type Column } from '@/components/ui/data-table';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE } from '@/server/auth/cookie';
 import { can } from '@/server/rabc/can';
 import { Action } from '@/server/rabc/permissions';
 import { withTenant } from '@/server/tenancy/withTenant';
+import { getProduct } from '@/server/model/products';
+import { computeMaxBuildable } from '@/server/model/max-buildable';
+import { MaxBuildableTable } from './max-buildable-table';
 import Link from 'next/link';
-
-interface MaxBuildableRow {
-  materialId: string;
-  materialName: string;
-  materialSku: string;
-  unit: string;
-  quantityPerUnit: number;
-  availableStock: number;
-  buildableFromMaterial: number;
-  isConstraint: boolean;
-}
-
-interface MaxBuildableResult {
-  productId: string;
-  productName: string;
-  maxBuildable: number;
-  rows: MaxBuildableRow[];
-}
-
-async function fetchMaxBuildable(productId: string, cookie: string): Promise<MaxBuildableResult> {
-  const res = await fetch(
-    `/api/products/${productId}/max-buildable`,
-    {
-      headers: { cookie },
-      cache: 'no-store',
-    },
-  );
-  if (!res.ok) {
-    throw new Error(`max-buildable fetch failed: ${res.status}`);
-  }
-  return res.json() as Promise<MaxBuildableResult>;
-}
-
-function formatNumber(n: number) {
-  if (!Number.isFinite(n)) return '∞';
-  return n.toLocaleString();
-}
 
 export default async function MaxBuildablePage({
   params,
@@ -64,75 +28,18 @@ export default async function MaxBuildablePage({
   const tenantId = user.memberships[0]?.id;
   if (!tenantId) notFound();
 
-  const cookie = store.get(SESSION_COOKIE)?.value ?? '';
-  const data = await withTenant(tenantId, () =>
-    fetchMaxBuildable(id, cookie),
-  );
+  const data = await withTenant(tenantId, async () => {
+    const product = await getProduct(id);
+    return product && computeMaxBuildable(id, product.name);
+  });
   if (!data) {
     notFound();
   }
 
-
   const { productName, maxBuildable, rows } = data;
 
-  const columns: Column<MaxBuildableRow>[] = [
-    {
-      accessor: 'materialName',
-      header: 'Material',
-      className: 'font-medium',
-      cell: (row: MaxBuildableRow) => (
-        <span className="font-medium">{row.materialName}</span>
-      ),
-    },
-    {
-      accessor: 'materialSku',
-      header: 'SKU',
-      className: 'font-mono text-muted-foreground',
-      cell: (row: MaxBuildableRow) => (
-        <span className="font-mono text-muted-foreground">{row.materialSku}</span>
-      ),
-    },
-    {
-      accessor: 'quantityPerUnit',
-      header: 'Qty / unit',
-      className: 'text-right',
-      cell: (row: MaxBuildableRow) => (
-        <span className="tabular-nums">
-          {row.quantityPerUnit}
-          <span className="text-muted-foreground ml-1">{row.unit}</span>
-        </span>
-      ),
-    },
-    {
-      accessor: 'availableStock',
-      header: 'Available stock',
-      className: 'text-right tabular-nums',
-      cell: (row: MaxBuildableRow) => (
-        <span className="text-right tabular-nums">{row.availableStock}</span>
-      ),
-    },
-    {
-      accessor: 'buildableFromMaterial',
-      header: 'Buildable',
-      className: 'text-right tabular-nums font-medium',
-      cell: (row: MaxBuildableRow) => {
-        const isConstraint = row.isConstraint;
-        return (
-          <span
-            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-semibold ${isConstraint ? 'bg-amber-500/10 text-amber-foreground' : 'text-foreground'}`}
-          >
-            {isConstraint && (
-              <span className="inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
-            )}
-            {formatNumber(row.buildableFromMaterial)}
-          </span>
-        );
-      },
-    },
-  ];
-
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
         title="Max buildable units"
         description={`How many ${productName} we can build right now given current stock`}
@@ -166,27 +73,14 @@ export default async function MaxBuildablePage({
               Max units of <strong>{productName}</strong> we can manufacture now
             </p>
             <p className="text-5xl font-bold tracking-tight tabular-nums">
-              {formatNumber(maxBuildable)}
+              {maxBuildable.toLocaleString('en-US')}
             </p>
             <p className="text-sm text-muted-foreground">
-              {rows.length} material{rows.length !== 1 ? 's' : ''} holding us back
-              {rows.some((r) => r.isConstraint)
-                ? ` — constraint: ${rows.find((r) => r.isConstraint)!.materialName}`
-                : ''}
+              Limited by {rows.filter((r) => r.isConstraint).map((r) => r.materialName).join(', ')}
             </p>
           </div>
 
-          <DataTable
-            key={`max-buildable-${id}`}
-            data={rows}
-            columns={columns}
-            keyField="materialId"
-            renderRowActions={(row: MaxBuildableRow) =>
-              row.isConstraint ? (
-                <StatusBadge variant="warning">Binding constraint</StatusBadge>
-              ) : null
-            }
-          />
+          <MaxBuildableTable rows={rows} />
         </>
       )}
     </div>

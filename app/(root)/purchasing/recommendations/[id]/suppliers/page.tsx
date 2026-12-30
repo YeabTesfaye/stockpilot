@@ -36,25 +36,15 @@ export default function RankedSupplierListPage() {
       const res = await fetch(`/api/suppliers/rank?materialIds=${encodeURIComponent(materialId)}`);
       if (!res.ok) throw new Error('Failed to load rankings');
       const data = await res.json();
-      // Convert the rankings object to a simpler structure.
-      const entries = Object.entries(data.rankings);
-      if (entries.length > 0) {
-        setRankings({ [materialId]: entries[1][1] as RankedSupplier[] });
-      }
+      // The API answers per position in the request. We asked for one material.
+      const ranked = (data.rankings[0] ?? []) as RankedSupplier[];
+      setRankings(ranked.length > 0 ? { [materialId]: ranked } : {});
     } catch (err) {
       // silent
     } finally {
       setLoading(false);
     }
   }
-
-  const recommendationId = (() => {
-    try {
-      return decodeURIComponent(params.id);
-    } catch {
-      return '';
-    }
-  })();
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -68,7 +58,7 @@ export default function RankedSupplierListPage() {
             <h1 className="text-2xl font-semibold tracking-tight">Ranked suppliers</h1>
           </div>
           <p className="text-muted-foreground text-sm mt-1">
-            Vias this is a placeholder page — connect to a recommendation.
+            Best first. Score = 1 / (unit price × lead time in days), so cheap and fast wins.
           </p>
         </div>
       </div>
@@ -88,7 +78,7 @@ export default function RankedSupplierListPage() {
           {Object.entries(rankings).map(([matId, suppliers]) => (
             <Card key={matId}>
               <CardHeader>
-                <CardTitle className="text-base">Materials for this recommendation</CardTitle>
+                <CardTitle className="text-base">Suppliers for this material</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -132,7 +122,7 @@ export default function RankedSupplierListPage() {
                       </div>
                       {s.rank > 1 && (
                         <p className="mt-2 text-xs text-muted-foreground">
-                          Alternative — rank #{s.rank}
+                          Alternative, rank #{s.rank}
                         </p>
                       )}
                     </div>

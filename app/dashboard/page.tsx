@@ -6,6 +6,9 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE } from '@/server/auth/cookie';
+import { withTenant } from '@/server/tenancy/withTenant';
+import { getOverview, type Overview } from '@/server/model/overview';
+import { logger } from '@/lib/logger';
 import {
   Card,
   CardContent,
@@ -30,34 +33,19 @@ export default async function DashboardPage() {
   const { user, memberships } = session;
   const primaryTenant = memberships[0];
 
-  // Fetch overview numbers server-side. The internal fetch needs the full
-  // cookie header (name=value), not just the raw token.
-  const rawCookie = token ?? '';
-  const cookieHeader = rawCookie ? `${SESSION_COOKIE}=${rawCookie}` : '';
-  // Type declared separately so fetchOverview can be defined after the page.
-  type OverviewResponse = {
-    materials: { total: number; outOfStock: number; belowReorder: number };
-    production: { totalOrders: number; atRisk: number; late: number; capacityPerDay: number; scheduledQty: number };
-    sales: { totalOrders: number; openOrders: number };
-    purchasing: { suppliers: number };
-    notifications: { unread: number; total: number };
-  };
-  let overview: OverviewResponse | null = null;
+  // Read the numbers directly. This is already server code, so there is no
+  // reason to go through the app's own HTTP API.
+  let overview: Overview | null = null;
   let fetchError: string | null = null;
-
-  try {
-    const res = await fetch('/api/dashboard/overview', {
-      headers: { cookie: cookieHeader },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      fetchError = `Overview unavailable (${res.status})`;
-    } else {
-      overview = await res.json();
+  if (!primaryTenant) {
+    fetchError = 'Your account does not belong to a company yet.';
+  } else {
+    try {
+      overview = await withTenant(primaryTenant.id, () => getOverview(user.id));
+    } catch (err) {
+      logger.error('dashboard overview failed', { error: err instanceof Error ? err.message : String(err) });
+      fetchError = 'Overview unavailable';
     }
-  } catch {
-    fetchError = 'Overview unavailable';
   }
 
   return (
@@ -232,7 +220,7 @@ export default async function DashboardPage() {
                 ) : (
                   <p className="text-sm">
                     <StatusBadge variant="danger" className="mr-2">{overview.production.late}</StatusBadge>
-                    {overview.production.late} production order{overview.production.late !== 1 ? 's' : ''} are past their scheduled date.
+                    {overview.production.late} production order{overview.production.late !== 1 ? 's are' : ' is'} past the scheduled date.
                   </p>
                 )}
               </CardContent>
