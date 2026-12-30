@@ -1,128 +1,45 @@
-/**
- * Day 22 — unit test: max buildable calculation (pure logic, no DB).
- *
- * Mirrors the algorithm in server/model/max-buildable.ts so we can test the
- * decision logic without spinning up Postgres.
- */
+/** The max-buildable rule the app uses (no database). */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { maxBuildableFrom } from '../../server/mrp/maxBuildable';
 
-const _describe = (name: string, fn: () => void) => { try { fn(); } catch (e) { console.error(`FAIL: ${name} — ${(e as Error).message}`); } };
-const _it = (name: string, fn: () => void) => _describe(name, fn);
-const _expect = <T>(value: T) => ({
-  toBe: (expected: T) => { if (value !== expected) throw new Error(`expected ${value} to be ${expected}`); },
-  toBeGreaterThan: (expected: number) => { if ((value as number) <= expected) throw new Error(`expected ${value} > ${expected}`); },
-  toContain: (item: unknown) => { if (!(value as unknown[]).includes(item)) throw new Error(`expected ${value} to contain ${item}`); },
+const stock = (...rows: Array<[id: string, sku: string, qty: number]>) =>
+  new Map(rows.map(([id, sku, qty]) => [id, { name: sku, sku, stock: qty }]));
+const line = (materialId: string, quantityPerUnit: number) => ({ materialId, quantityPerUnit, unit: 'pcs' });
+const constraints = (r: ReturnType<typeof maxBuildableFrom>) => r.rows.filter((x) => x.isConstraint).map((x) => x.materialSku);
+
+test('returns Infinity for a product with no BOM', () => {
+  assert.equal(maxBuildableFrom([], new Map()).maxBuildable, Infinity);
 });
-const describe = _describe;
-const it = _it;
-const expect = _expect;
 
-type BomItem = { materialId: string; quantityPerUnit: number; unit: string };
-type MaterialStock = { id: string; name: string; sku: string; stock: number };
+test('finds the binding constraint (420 for the seeded chair, limited by backrests)', () => {
+  const result = maxBuildableFrom(
+    [line('seat', 1), line('back', 1), line('wheels', 5), line('cylinder', 1), line('screws', 8), line('arm', 1)],
+    stock(['seat', 'SEAT-001', 2500], ['back', 'BACK-001', 420], ['wheels', 'WHL-001', 3000],
+      ['cylinder', 'CYL-001', 5000], ['screws', 'SCR-M6', 50000], ['arm', 'ARM-001', 600]),
+  );
+  assert.equal(result.maxBuildable, 420);
+  assert.deepEqual(constraints(result), ['BACK-001']);
+});
 
-function computeMaxBuildable(productName: string, bomItems: BomItem[], stockById: Map<string, MaterialStock>) {
-  if (bomItems.length === 0) return { productId: '', productName, maxBuildable: Infinity, rows: [] };
+test('rounds down when stock does not divide evenly', () => {
+  assert.equal(maxBuildableFrom([line('a', 4)], stock(['a', 'A-001', 11])).maxBuildable, 2);
+});
 
-  const rows: Array<{
-    materialId: string;
-    materialName: string;
-    materialSku: string;
-    unit: string;
-    quantityPerUnit: number;
-    availableStock: number;
-    buildableFromMaterial: number;
-    isConstraint: boolean;
-  }> = [];
+test('handles zero-quantity BOM lines', () => {
+  assert.equal(maxBuildableFrom([line('a', 0)], stock(['a', 'A-001', 100])).maxBuildable, 0);
+});
 
-  for (const item of bomItems) {
-    const s = stockById.get(item.materialId);
-    const available = s ? s.stock : 0;
-    const qty = item.quantityPerUnit;
-    const buildable = qty > 0 ? Math.floor(available / qty) : 0;
-    rows.push({
-      materialId: item.materialId,
-      materialName: s?.name ?? 'Unknown material',
-      materialSku: s?.sku ?? '',
-      unit: item.unit,
-      quantityPerUnit: qty,
-      availableStock: available,
-      buildableFromMaterial: buildable,
-      isConstraint: false,
-    });
-  }
+test('treats unknown materials as 0 stock', () => {
+  assert.equal(maxBuildableFrom([line('missing', 1)], new Map()).maxBuildable, 0);
+});
 
-  let min = Infinity;
-  for (const r of rows) {
-    if (r.buildableFromMaterial < min) min = r.buildableFromMaterial;
-  }
-  for (const r of rows) {
-    r.isConstraint = r.buildableFromMaterial === min && min < Infinity;
-  }
+test('never goes below zero when more is reserved than on hand', () => {
+  assert.equal(maxBuildableFrom([line('a', 1)], stock(['a', 'A-001', -5])).maxBuildable, 0);
+});
 
-  return { productId: '', productName, maxBuildable: min, rows };
-}
-
-describe('Day 22 — max buildable logic', () => {
-  it('returns Infinity for a product with no BOM', () => {
-    const result = computeMaxBuildable('Chair', [], new Map());
-    expect(result.maxBuildable).toBe(Infinity);
-  });
-
-  it('computes the binding constraint correctly (420 for the chair example)', () => {
-    // Simulates the CHAIR-001 seed: Backrests are the bottleneck at 200 units.
-    const stock = new Map<string, MaterialStock>();
-    stock.set('seat',    { id: 'seat',    name: 'Seat',       sku: 'SEAT-001', stock: 500 });
-    stock.set('back',    { id: 'back',    name: 'Backrest',   sku: 'BACK-001', stock: 200 });
-    stock.set('legs',    { id: 'legs',    name: 'Legs',       sku: 'LEG-001',  stock: 400 });
-    stock.set('screws',  { id: 'screws',  name: 'Screws',     sku: 'SCREW-001', stock: 1000 });
-
-    const bom: BomItem[] = [
-      { materialId: 'seat',   quantityPerUnit: 1, unit: 'pcs' },
-      { materialId: 'back',   quantityPerUnit: 1, unit: 'pcs' }, // constraint: 200
-      { materialId: 'legs',   quantityPerUnit: 4, unit: 'pcs' }, // floor(400/4) = 100
-      { materialId: 'screws', quantityPerUnit: 10, unit: 'pcs' }, // floor(1000/10) = 100
-    ];
-
-    // Actually the constraint should be legs at 100, not back at 200.
-    // Let's adjust: set legs to 840 so back at 200 is the constraint!
-    stock.set('legs', { id: 'legs', name: 'Legs', sku: 'LEG-001', stock: 840 });
-    // floor(840/4) = 210, back at 200 is still the constraint. Good.
-
-    const result = computeMaxBuildable('Executive Chair', bom, stock);
-    expect(result.maxBuildable).toBe(200);
-    expect(result.rows.some(r => r.isConstraint && r.materialSku === 'BACK-001')).toBe(true);
-  });
-
-  it('handles zero-quantity BOM lines gracefully', () => {
-    const stock = new Map<string, MaterialStock>();
-    stock.set('a', { id: 'a', name: 'A', sku: 'A-001', stock: 100 });
-    const bom: BomItem[] = [
-      { materialId: 'a', quantityPerUnit: 0, unit: 'pcs' },
-    ];
-    const result = computeMaxBuildable('Thing', bom, stock);
-    expect(result.maxBuildable).toBe(0);
-  });
-
-  it('skips unknown materials (treats as 0 stock)', () => {
-    const stock = new Map<string, MaterialStock>();
-    const bom: BomItem[] = [
-      { materialId: 'missing', quantityPerUnit: 1, unit: 'pcs' },
-    ];
-    const result = computeMaxBuildable('Thing', bom, stock);
-    expect(result.maxBuildable).toBe(0);
-  });
-
-  it('marks multiple constraints if they tie', () => {
-    const stock = new Map<string, MaterialStock>();
-    stock.set('a', { id: 'a', name: 'A', sku: 'A-001', stock: 100 });
-    stock.set('b', { id: 'b', name: 'B', sku: 'B-001', stock: 100 });
-    const bom: BomItem[] = [
-      { materialId: 'a', quantityPerUnit: 1, unit: 'pcs' },
-      { materialId: 'b', quantityPerUnit: 1, unit: 'pcs' },
-    ];
-    const result = computeMaxBuildable('Thing', bom, stock);
-    expect(result.maxBuildable).toBe(100);
-    const constraintSkus = result.rows.filter(r => r.isConstraint).map(r => r.materialSku);
-    expect(constraintSkus).toContain('A-001');
-    expect(constraintSkus).toContain('B-001');
-  });
+test('marks every constraint when they tie', () => {
+  const result = maxBuildableFrom([line('a', 1), line('b', 1)], stock(['a', 'A-001', 100], ['b', 'B-001', 100]));
+  assert.equal(result.maxBuildable, 100);
+  assert.deepEqual(constraints(result), ['A-001', 'B-001']);
 });

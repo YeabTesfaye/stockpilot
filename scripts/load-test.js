@@ -6,7 +6,7 @@
  * dashboard. Reports p50/p95/p99 latency and any errors.
  *
  * Usage:
- *   DATABASE_URL=... TEST_BASE_URL=http://localhost:3000 node scripts/load-test.js
+ *   TEST_SESSION_COOKIE=stockpilot_session=... TEST_BASE_URL=http://localhost:3000 node scripts/load-test.js
  *
  * Requires a running dev server (pnpm dev) and a seeded database.
  */
@@ -62,7 +62,7 @@ async function worker() {
   }
 }
 
-function percentile(sorted: number[], p: number) {
+function percentile(sorted, p) {
   if (sorted.length === 0) return 0;
   const idx = Math.ceil(p / 100 * sorted.length) - 1;
   return sorted[Math.max(0, idx)];

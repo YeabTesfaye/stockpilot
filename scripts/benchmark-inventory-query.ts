@@ -6,15 +6,19 @@
  * that query shape at different scales so we have a documented baseline.
  *
  * Usage:
- *   DATABASE_URL=... pnpm exec tsx scripts/benchmark-inventory-query.ts
+ *   pnpm exec tsx scripts/benchmark-inventory-query.ts
+ *
+ * It reads every tenant's materials, so it connects as the schema owner
+ * (ADMIN_DATABASE_URL). The app role would see no rows here.
  *
  * Requires a running Postgres with material data (the seed is enough for a
  * small-scale baseline; load the DB with realistic data for a real baseline).
  */
 
+import 'dotenv/config';
 import { Pool } from 'pg';
 
-const pool = new Pool({ connectionString: process.env['DATABASE_URL']! });
+const pool = new Pool({ connectionString: process.env['ADMIN_DATABASE_URL'] });
 const iterations = parseInt(process.env['BENCH_ITERATIONS'] || '100', 10);
 const materialCount = parseInt(process.env['BENCH_MATERIAL_COUNT'] || '50', 10);
 
