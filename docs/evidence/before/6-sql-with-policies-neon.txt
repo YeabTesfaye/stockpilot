@@ -1,0 +1,124 @@
+Direct SQL isolation probe, 2026-12-30T09:23:18.308Z
+Database: Neon, pooled connection
+Connected as: {"current_user":"app","rolsuper":false,"rolbypassrls":false,"tables_owned":0}
+Acting as tenant A. Every attempt targets tenant B's rows.
+
+LEAK     tenants               read                        1 row(s)
+LEAK     tenants               insert                      1 row(s)
+LEAK     tenants               update                      1 row(s)
+LEAK     tenants               delete                      1 row(s)
+LEAK     tenants               read, no tenant             2 row(s)
+blocked  memberships           read                        0 row(s)
+blocked  memberships           insert                      new row violates row-level security policy for table "memberships"
+blocked  memberships           update                      0 row(s)
+blocked  memberships           delete                      0 row(s)
+blocked  memberships           read, no tenant             0 row(s)
+blocked  memberships           move mine to B              new row violates row-level security policy for table "memberships"
+blocked  materials             read                        0 row(s)
+blocked  materials             insert                      new row violates row-level security policy for table "materials"
+blocked  materials             update                      0 row(s)
+blocked  materials             delete                      0 row(s)
+blocked  materials             read, no tenant             0 row(s)
+blocked  materials             move mine to B              new row violates row-level security policy for table "materials"
+blocked  products              read                        0 row(s)
+blocked  products              insert                      new row violates row-level security policy for table "products"
+blocked  products              update                      0 row(s)
+blocked  products              delete                      0 row(s)
+blocked  products              read, no tenant             0 row(s)
+blocked  products              move mine to B              new row violates row-level security policy for table "products"
+blocked  warehouses            read                        0 row(s)
+blocked  warehouses            insert                      new row violates row-level security policy for table "warehouses"
+blocked  warehouses            update                      0 row(s)
+blocked  warehouses            delete                      0 row(s)
+blocked  warehouses            read, no tenant             0 row(s)
+blocked  warehouses            move mine to B              new row violates row-level security policy for table "warehouses"
+LEAK     boms                  read                        1 row(s)
+LEAK     boms                  insert                      1 row(s)
+LEAK     boms                  update                      1 row(s)
+LEAK     boms                  delete                      row reached, stopped only by a foreign key
+LEAK     boms                  read, no tenant             2 row(s)
+LEAK     boms                  move mine to B              1 row(s)
+blocked  bom_items             read                        0 row(s)
+blocked  bom_items             insert                      new row violates row-level security policy for table "bom_items"
+blocked  bom_items             update                      0 row(s)
+blocked  bom_items             delete                      0 row(s)
+blocked  bom_items             read, no tenant             0 row(s)
+blocked  bom_items             move mine to B              new row violates row-level security policy for table "bom_items"
+blocked  audit_logs            read                        0 row(s)
+blocked  audit_logs            insert                      new row violates row-level security policy for table "audit_logs"
+blocked  audit_logs            update                      0 row(s)
+blocked  audit_logs            delete                      0 row(s)
+blocked  audit_logs            read, no tenant             0 row(s)
+blocked  audit_logs            move mine to B              new row violates row-level security policy for table "audit_logs"
+blocked  stock_movements       read                        0 row(s)
+blocked  stock_movements       insert                      new row violates row-level security policy for table "stock_movements"
+blocked  stock_movements       update                      0 row(s)
+blocked  stock_movements       delete                      0 row(s)
+blocked  stock_movements       read, no tenant             0 row(s)
+blocked  stock_movements       move mine to B              new row violates row-level security policy for table "stock_movements"
+LEAK     sales_orders          read                        1 row(s)
+LEAK     sales_orders          insert                      1 row(s)
+LEAK     sales_orders          update                      1 row(s)
+LEAK     sales_orders          delete                      1 row(s)
+LEAK     sales_orders          read, no tenant             2 row(s)
+LEAK     sales_orders          move mine to B              1 row(s)
+LEAK     sales_order_items     read                        1 row(s)
+LEAK     sales_order_items     insert                      1 row(s)
+LEAK     sales_order_items     update                      1 row(s)
+LEAK     sales_order_items     delete                      1 row(s)
+LEAK     sales_order_items     read, no tenant             2 row(s)
+LEAK     sales_order_items     move mine to B              1 row(s)
+LEAK     suppliers             read                        1 row(s)
+LEAK     suppliers             insert                      1 row(s)
+LEAK     suppliers             update                      1 row(s)
+LEAK     suppliers             delete                      row reached, stopped only by a foreign key
+LEAK     suppliers             read, no tenant             2 row(s)
+LEAK     suppliers             move mine to B              1 row(s)
+LEAK     supplier_materials    read                        1 row(s)
+LEAK     supplier_materials    insert                      1 row(s)
+LEAK     supplier_materials    update                      1 row(s)
+LEAK     supplier_materials    delete                      1 row(s)
+LEAK     supplier_materials    read, no tenant             2 row(s)
+LEAK     supplier_materials    move mine to B              1 row(s)
+LEAK     purchase_orders       read                        1 row(s)
+LEAK     purchase_orders       insert                      1 row(s)
+LEAK     purchase_orders       update                      1 row(s)
+LEAK     purchase_orders       delete                      1 row(s)
+LEAK     purchase_orders       read, no tenant             2 row(s)
+LEAK     purchase_orders       move mine to B              1 row(s)
+LEAK     purchase_order_items  read                        1 row(s)
+LEAK     purchase_order_items  insert                      1 row(s)
+LEAK     purchase_order_items  update                      1 row(s)
+LEAK     purchase_order_items  delete                      1 row(s)
+LEAK     purchase_order_items  read, no tenant             2 row(s)
+LEAK     purchase_order_items  move mine to B              1 row(s)
+LEAK     notifications         read                        1 row(s)
+LEAK     notifications         insert                      1 row(s)
+LEAK     notifications         update                      1 row(s)
+LEAK     notifications         delete                      1 row(s)
+LEAK     notifications         read, no tenant             2 row(s)
+LEAK     notifications         move mine to B              1 row(s)
+LEAK     machines              read                        1 row(s)
+LEAK     machines              insert                      1 row(s)
+LEAK     machines              update                      1 row(s)
+LEAK     machines              delete                      row reached, stopped only by a foreign key
+LEAK     machines              read, no tenant             2 row(s)
+LEAK     machines              move mine to B              1 row(s)
+LEAK     production_orders     read                        1 row(s)
+LEAK     production_orders     insert                      1 row(s)
+LEAK     production_orders     update                      1 row(s)
+LEAK     production_orders     delete                      1 row(s)
+LEAK     production_orders     read, no tenant             2 row(s)
+LEAK     production_orders     move mine to B              1 row(s)
+LEAK     products              point current_bom_id at B   1 row(s)
+LEAK     bom_items             point material_id at B      1 row(s)
+LEAK     stock_movements       point material_id at B      1 row(s)
+LEAK     stock_movements       point warehouse_id at B     1 row(s)
+LEAK     sales_order_items     point product_id at B       1 row(s)
+LEAK     supplier_materials    point material_id at B      1 row(s)
+LEAK     purchase_orders       point supplier_id at B      1 row(s)
+LEAK     purchase_order_items  point material_id at B      1 row(s)
+LEAK     production_orders     point product_id at B       1 row(s)
+LEAK     production_orders     point machine_id at B       1 row(s)
+
+75 of 117 attempts got through.

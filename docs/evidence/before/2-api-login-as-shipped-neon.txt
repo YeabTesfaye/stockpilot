@@ -1,0 +1,9 @@
+API isolation probe, 2026-12-30T09:20:53.623Z
+Server database: Neon, pooled connection
+Read requests in flight at once: 4
+login as user A: HTTP 500
+login as user B: HTTP 500
+Login failed, so no other route could be tested.
+
+
+0 requests: 0 leaked, 0 broken, 0 ok.
