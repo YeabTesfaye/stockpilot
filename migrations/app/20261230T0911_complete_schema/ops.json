@@ -1,0 +1,1409 @@
+[
+  {
+    "id": "table.machines",
+    "label": "Create table \"machines\"",
+    "summary": "Creates table \"machines\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "machines"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"machines\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"machines\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"machines\"",
+        "sql": "CREATE TABLE \"public\".\"machines\" (\n  \"capacity_per_day\" int4 DEFAULT 1 NOT NULL,\n  \"code\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"is_active\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"tenant_id\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"machines\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"machines\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.notifications",
+    "label": "Create table \"notifications\"",
+    "summary": "Creates table \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"notifications\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"notifications\"",
+        "sql": "CREATE TABLE \"public\".\"notifications\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"message\" text NOT NULL,\n  \"read\" bool DEFAULT false NOT NULL,\n  \"resource_id\" text,\n  \"resource_type\" text,\n  \"tenant_id\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"type\" text NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"notifications\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.production_orders",
+    "label": "Create table \"production_orders\"",
+    "summary": "Creates table \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"production_orders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"production_orders\"",
+        "sql": "CREATE TABLE \"public\".\"production_orders\" (\n  \"completed_at\" timestamptz,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"machine_id\" text NOT NULL,\n  \"product_id\" text NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"scheduled_date\" timestamptz,\n  \"started_at\" timestamptz,\n  \"status\" text DEFAULT 'SCHEDULED' NOT NULL,\n  \"tenant_id\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"production_orders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.purchase_order_items",
+    "label": "Create table \"purchase_order_items\"",
+    "summary": "Creates table \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"purchase_order_items\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"purchase_order_items\"",
+        "sql": "CREATE TABLE \"public\".\"purchase_order_items\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"material_id\" text NOT NULL,\n  \"purchase_order_id\" text NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"tenant_id\" text NOT NULL,\n  \"unit_price\" float8 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"purchase_order_items\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.purchase_orders",
+    "label": "Create table \"purchase_orders\"",
+    "summary": "Creates table \"purchase_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "purchase_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"purchase_orders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"purchase_orders\"",
+        "sql": "CREATE TABLE \"public\".\"purchase_orders\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expected_date\" timestamptz,\n  \"id\" text NOT NULL,\n  \"recommendation_id\" text,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"supplier_id\" text NOT NULL,\n  \"tenant_id\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"purchase_orders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.supplier_materials",
+    "label": "Create table \"supplier_materials\"",
+    "summary": "Creates table \"supplier_materials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"supplier_materials\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"supplier_materials\"",
+        "sql": "CREATE TABLE \"public\".\"supplier_materials\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"lead_time_days\" int4 DEFAULT 7 NOT NULL,\n  \"material_id\" text NOT NULL,\n  \"supplier_id\" text NOT NULL,\n  \"unit_price\" float8 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"supplier_materials\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.suppliers",
+    "label": "Create table \"suppliers\"",
+    "summary": "Creates table \"suppliers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "suppliers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"suppliers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"suppliers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"suppliers\"",
+        "sql": "CREATE TABLE \"public\".\"suppliers\" (\n  \"code\" text,\n  \"contact_name\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text,\n  \"id\" text NOT NULL,\n  \"lead_time_days\" int4 DEFAULT 7 NOT NULL,\n  \"name\" text NOT NULL,\n  \"phone\" text,\n  \"reliability_score\" float8 DEFAULT 0 NOT NULL,\n  \"tenant_id\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"suppliers\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"suppliers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.supplier_materials.supplier_materials_supplier_id_material_id_key",
+    "label": "Add unique constraint on \"supplier_materials\" (supplier_id, material_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "supplier_materials_supplier_id_material_id_key",
+        "table": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"supplier_materials_supplier_id_material_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_supplier_id_material_id_key",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"supplier_materials_supplier_id_material_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"supplier_materials\" ADD CONSTRAINT \"supplier_materials_supplier_id_material_id_key\" UNIQUE (\"supplier_id\", \"material_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"supplier_materials_supplier_id_material_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_supplier_id_material_id_key",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.machines.machines_tenant_id_idx_41c0d441",
+    "label": "Create index \"machines_tenant_id_idx_41c0d441\" on \"machines\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "machines_tenant_id_idx_41c0d441",
+        "table": "machines"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"machines_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"machines_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"machines_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"machines_tenant_id_idx_41c0d441\" ON \"public\".\"machines\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"machines_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"machines_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.notifications.notifications_tenant_id_idx_41c0d441",
+    "label": "Create index \"notifications_tenant_id_idx_41c0d441\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "notifications_tenant_id_idx_41c0d441",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"notifications_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"notifications_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"notifications_tenant_id_idx_41c0d441\" ON \"public\".\"notifications\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"notifications_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.notifications.notifications_tenant_id_user_id_read_idx_3af5093f",
+    "label": "Create index \"notifications_tenant_id_user_id_read_idx_3af5093f\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "notifications_tenant_id_user_id_read_idx_3af5093f",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"notifications_tenant_id_user_id_read_idx_3af5093f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_tenant_id_user_id_read_idx_3af5093f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"notifications_tenant_id_user_id_read_idx_3af5093f\"",
+        "sql": "CREATE INDEX \"notifications_tenant_id_user_id_read_idx_3af5093f\" ON \"public\".\"notifications\" (\"tenant_id\", \"user_id\", \"read\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"notifications_tenant_id_user_id_read_idx_3af5093f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"notifications_tenant_id_user_id_read_idx_3af5093f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.production_orders.production_orders_machine_id_idx_74c043df",
+    "label": "Create index \"production_orders_machine_id_idx_74c043df\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "production_orders_machine_id_idx_74c043df",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"production_orders_machine_id_idx_74c043df\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_machine_id_idx_74c043df\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"production_orders_machine_id_idx_74c043df\"",
+        "sql": "CREATE INDEX \"production_orders_machine_id_idx_74c043df\" ON \"public\".\"production_orders\" (\"machine_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"production_orders_machine_id_idx_74c043df\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_machine_id_idx_74c043df\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.production_orders.production_orders_product_id_idx_22a2b7d2",
+    "label": "Create index \"production_orders_product_id_idx_22a2b7d2\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "production_orders_product_id_idx_22a2b7d2",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"production_orders_product_id_idx_22a2b7d2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_product_id_idx_22a2b7d2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"production_orders_product_id_idx_22a2b7d2\"",
+        "sql": "CREATE INDEX \"production_orders_product_id_idx_22a2b7d2\" ON \"public\".\"production_orders\" (\"product_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"production_orders_product_id_idx_22a2b7d2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_product_id_idx_22a2b7d2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.production_orders.production_orders_tenant_id_idx_41c0d441",
+    "label": "Create index \"production_orders_tenant_id_idx_41c0d441\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "production_orders_tenant_id_idx_41c0d441",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"production_orders_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"production_orders_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"production_orders_tenant_id_idx_41c0d441\" ON \"public\".\"production_orders\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"production_orders_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"production_orders_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.purchase_order_items.purchase_order_items_material_id_idx_1234cc3b",
+    "label": "Create index \"purchase_order_items_material_id_idx_1234cc3b\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "purchase_order_items_material_id_idx_1234cc3b",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"purchase_order_items_material_id_idx_1234cc3b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_material_id_idx_1234cc3b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"purchase_order_items_material_id_idx_1234cc3b\"",
+        "sql": "CREATE INDEX \"purchase_order_items_material_id_idx_1234cc3b\" ON \"public\".\"purchase_order_items\" (\"material_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"purchase_order_items_material_id_idx_1234cc3b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_material_id_idx_1234cc3b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.purchase_order_items.purchase_order_items_purchase_order_id_idx_a047588b",
+    "label": "Create index \"purchase_order_items_purchase_order_id_idx_a047588b\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "purchase_order_items_purchase_order_id_idx_a047588b",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"purchase_order_items_purchase_order_id_idx_a047588b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_purchase_order_id_idx_a047588b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"purchase_order_items_purchase_order_id_idx_a047588b\"",
+        "sql": "CREATE INDEX \"purchase_order_items_purchase_order_id_idx_a047588b\" ON \"public\".\"purchase_order_items\" (\"purchase_order_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"purchase_order_items_purchase_order_id_idx_a047588b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_purchase_order_id_idx_a047588b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.purchase_order_items.purchase_order_items_tenant_id_idx_41c0d441",
+    "label": "Create index \"purchase_order_items_tenant_id_idx_41c0d441\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "purchase_order_items_tenant_id_idx_41c0d441",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"purchase_order_items_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"purchase_order_items_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"purchase_order_items_tenant_id_idx_41c0d441\" ON \"public\".\"purchase_order_items\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"purchase_order_items_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_order_items_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.purchase_orders.purchase_orders_supplier_id_idx_c2f51ce2",
+    "label": "Create index \"purchase_orders_supplier_id_idx_c2f51ce2\" on \"purchase_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "purchase_orders_supplier_id_idx_c2f51ce2",
+        "table": "purchase_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"purchase_orders_supplier_id_idx_c2f51ce2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders_supplier_id_idx_c2f51ce2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"purchase_orders_supplier_id_idx_c2f51ce2\"",
+        "sql": "CREATE INDEX \"purchase_orders_supplier_id_idx_c2f51ce2\" ON \"public\".\"purchase_orders\" (\"supplier_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"purchase_orders_supplier_id_idx_c2f51ce2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders_supplier_id_idx_c2f51ce2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.purchase_orders.purchase_orders_tenant_id_idx_41c0d441",
+    "label": "Create index \"purchase_orders_tenant_id_idx_41c0d441\" on \"purchase_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "purchase_orders_tenant_id_idx_41c0d441",
+        "table": "purchase_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"purchase_orders_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"purchase_orders_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"purchase_orders_tenant_id_idx_41c0d441\" ON \"public\".\"purchase_orders\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"purchase_orders_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"purchase_orders_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.supplier_materials.supplier_materials_material_id_idx_1234cc3b",
+    "label": "Create index \"supplier_materials_material_id_idx_1234cc3b\" on \"supplier_materials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "supplier_materials_material_id_idx_1234cc3b",
+        "table": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"supplier_materials_material_id_idx_1234cc3b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials_material_id_idx_1234cc3b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"supplier_materials_material_id_idx_1234cc3b\"",
+        "sql": "CREATE INDEX \"supplier_materials_material_id_idx_1234cc3b\" ON \"public\".\"supplier_materials\" (\"material_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"supplier_materials_material_id_idx_1234cc3b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials_material_id_idx_1234cc3b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.supplier_materials.supplier_materials_supplier_id_idx_c2f51ce2",
+    "label": "Create index \"supplier_materials_supplier_id_idx_c2f51ce2\" on \"supplier_materials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "supplier_materials_supplier_id_idx_c2f51ce2",
+        "table": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"supplier_materials_supplier_id_idx_c2f51ce2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials_supplier_id_idx_c2f51ce2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"supplier_materials_supplier_id_idx_c2f51ce2\"",
+        "sql": "CREATE INDEX \"supplier_materials_supplier_id_idx_c2f51ce2\" ON \"public\".\"supplier_materials\" (\"supplier_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"supplier_materials_supplier_id_idx_c2f51ce2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier_materials_supplier_id_idx_c2f51ce2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.suppliers.suppliers_tenant_id_idx_41c0d441",
+    "label": "Create index \"suppliers_tenant_id_idx_41c0d441\" on \"suppliers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "suppliers_tenant_id_idx_41c0d441",
+        "table": "suppliers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"suppliers_tenant_id_idx_41c0d441\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"suppliers_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"suppliers_tenant_id_idx_41c0d441\"",
+        "sql": "CREATE INDEX \"suppliers_tenant_id_idx_41c0d441\" ON \"public\".\"suppliers\" (\"tenant_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"suppliers_tenant_id_idx_41c0d441\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"suppliers_tenant_id_idx_41c0d441\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.machines.machines_tenant_id_fkey",
+    "label": "Add foreign key \"machines_tenant_id_fkey\" on \"machines\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "machines_tenant_id_fkey",
+        "table": "machines"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"machines_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "machines_tenant_id_fkey",
+          "public",
+          "\"public\".\"machines\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"machines_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"machines\"\nADD CONSTRAINT \"machines_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"machines_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "machines_tenant_id_fkey",
+          "public",
+          "\"public\".\"machines\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.notifications.notifications_tenant_id_fkey",
+    "label": "Add foreign key \"notifications_tenant_id_fkey\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "notifications_tenant_id_fkey",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"notifications_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_tenant_id_fkey",
+          "public",
+          "\"public\".\"notifications\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"notifications_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\"\nADD CONSTRAINT \"notifications_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"notifications_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_tenant_id_fkey",
+          "public",
+          "\"public\".\"notifications\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.production_orders.production_orders_tenant_id_fkey",
+    "label": "Add foreign key \"production_orders_tenant_id_fkey\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "production_orders_tenant_id_fkey",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"production_orders_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_tenant_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"production_orders_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"production_orders\"\nADD CONSTRAINT \"production_orders_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"production_orders_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_tenant_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.production_orders.production_orders_product_id_fkey",
+    "label": "Add foreign key \"production_orders_product_id_fkey\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "production_orders_product_id_fkey",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"production_orders_product_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_product_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"production_orders_product_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"production_orders\"\nADD CONSTRAINT \"production_orders_product_id_fkey\"\nFOREIGN KEY (\"product_id\")\nREFERENCES \"public\".\"products\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"production_orders_product_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_product_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.production_orders.production_orders_machine_id_fkey",
+    "label": "Add foreign key \"production_orders_machine_id_fkey\" on \"production_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "production_orders_machine_id_fkey",
+        "table": "production_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"production_orders_machine_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_machine_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"production_orders_machine_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"production_orders\"\nADD CONSTRAINT \"production_orders_machine_id_fkey\"\nFOREIGN KEY (\"machine_id\")\nREFERENCES \"public\".\"machines\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"production_orders_machine_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "production_orders_machine_id_fkey",
+          "public",
+          "\"public\".\"production_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.purchase_order_items.purchase_order_items_purchase_order_id_fkey",
+    "label": "Add foreign key \"purchase_order_items_purchase_order_id_fkey\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "purchase_order_items_purchase_order_id_fkey",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"purchase_order_items_purchase_order_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_purchase_order_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"purchase_order_items_purchase_order_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"purchase_order_items\"\nADD CONSTRAINT \"purchase_order_items_purchase_order_id_fkey\"\nFOREIGN KEY (\"purchase_order_id\")\nREFERENCES \"public\".\"purchase_orders\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"purchase_order_items_purchase_order_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_purchase_order_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.purchase_order_items.purchase_order_items_tenant_id_fkey",
+    "label": "Add foreign key \"purchase_order_items_tenant_id_fkey\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "purchase_order_items_tenant_id_fkey",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"purchase_order_items_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_tenant_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"purchase_order_items_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"purchase_order_items\"\nADD CONSTRAINT \"purchase_order_items_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"purchase_order_items_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_tenant_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.purchase_order_items.purchase_order_items_material_id_fkey",
+    "label": "Add foreign key \"purchase_order_items_material_id_fkey\" on \"purchase_order_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "purchase_order_items_material_id_fkey",
+        "table": "purchase_order_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"purchase_order_items_material_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_material_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"purchase_order_items_material_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"purchase_order_items\"\nADD CONSTRAINT \"purchase_order_items_material_id_fkey\"\nFOREIGN KEY (\"material_id\")\nREFERENCES \"public\".\"materials\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"purchase_order_items_material_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_order_items_material_id_fkey",
+          "public",
+          "\"public\".\"purchase_order_items\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.purchase_orders.purchase_orders_tenant_id_fkey",
+    "label": "Add foreign key \"purchase_orders_tenant_id_fkey\" on \"purchase_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "purchase_orders_tenant_id_fkey",
+        "table": "purchase_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"purchase_orders_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_orders_tenant_id_fkey",
+          "public",
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"purchase_orders_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"purchase_orders\"\nADD CONSTRAINT \"purchase_orders_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"purchase_orders_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_orders_tenant_id_fkey",
+          "public",
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.purchase_orders.purchase_orders_supplier_id_fkey",
+    "label": "Add foreign key \"purchase_orders_supplier_id_fkey\" on \"purchase_orders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "purchase_orders_supplier_id_fkey",
+        "table": "purchase_orders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"purchase_orders_supplier_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_orders_supplier_id_fkey",
+          "public",
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"purchase_orders_supplier_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"purchase_orders\"\nADD CONSTRAINT \"purchase_orders_supplier_id_fkey\"\nFOREIGN KEY (\"supplier_id\")\nREFERENCES \"public\".\"suppliers\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"purchase_orders_supplier_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "purchase_orders_supplier_id_fkey",
+          "public",
+          "\"public\".\"purchase_orders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.supplier_materials.supplier_materials_supplier_id_fkey",
+    "label": "Add foreign key \"supplier_materials_supplier_id_fkey\" on \"supplier_materials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "supplier_materials_supplier_id_fkey",
+        "table": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"supplier_materials_supplier_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_supplier_id_fkey",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"supplier_materials_supplier_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"supplier_materials\"\nADD CONSTRAINT \"supplier_materials_supplier_id_fkey\"\nFOREIGN KEY (\"supplier_id\")\nREFERENCES \"public\".\"suppliers\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"supplier_materials_supplier_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_supplier_id_fkey",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.supplier_materials.supplier_materials_material_id_fkey",
+    "label": "Add foreign key \"supplier_materials_material_id_fkey\" on \"supplier_materials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "supplier_materials_material_id_fkey",
+        "table": "supplier_materials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"supplier_materials_material_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_material_id_fkey",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"supplier_materials_material_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"supplier_materials\"\nADD CONSTRAINT \"supplier_materials_material_id_fkey\"\nFOREIGN KEY (\"material_id\")\nREFERENCES \"public\".\"materials\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"supplier_materials_material_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "supplier_materials_material_id_fkey",
+          "public",
+          "\"public\".\"supplier_materials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.suppliers.suppliers_tenant_id_fkey",
+    "label": "Add foreign key \"suppliers_tenant_id_fkey\" on \"suppliers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "suppliers_tenant_id_fkey",
+        "table": "suppliers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"suppliers_tenant_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "suppliers_tenant_id_fkey",
+          "public",
+          "\"public\".\"suppliers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"suppliers_tenant_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"suppliers\"\nADD CONSTRAINT \"suppliers_tenant_id_fkey\"\nFOREIGN KEY (\"tenant_id\")\nREFERENCES \"public\".\"tenants\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"suppliers_tenant_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "suppliers_tenant_id_fkey",
+          "public",
+          "\"public\".\"suppliers\""
+        ]
+      }
+    ]
+  }
+]
