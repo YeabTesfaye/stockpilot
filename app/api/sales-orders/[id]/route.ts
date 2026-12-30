@@ -28,8 +28,9 @@ export async function DELETE(
 
   return withTenant(tenantId, async () => {
     try {
-      await db.orm.public.SalesOrderItem.where((i) => i.salesOrderId.eq(id)).delete();
-      await db.orm.public.SalesOrder.where((o) => o.id.eq(id)).delete();
+      // Line items go with the order (ON DELETE CASCADE).
+      const removed = await db.orm.public.SalesOrder.where((o) => o.id.eq(id)).delete();
+      if (!removed) return NextResponse.json({ error: 'Sales order not found' }, { status: 404 });
       return new NextResponse(null, { status: 204 });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';

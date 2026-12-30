@@ -1,4 +1,4 @@
-# Concurrency case study — stock reservation race
+# Concurrency case study: stock reservation race
 
 ## Problem
 
@@ -60,10 +60,11 @@ first to commit, then re-reads the row and finds the updated `reserved_qty`.
 
 **Why a transaction around the raw SQL?**
 
-- `db.raw.sql` with `FOR NO KEY UPDATE` must be inside a transaction, otherwise
-  the lock is released immediately after the SELECT returns and the race window
-  is back. We use `db.transaction(async () => { ... })` so the lock is held for
-  the duration of the read + check + write.
+- A lock taken outside a transaction is released as soon as the `SELECT` returns,
+  and the race is back. The first version of this code had that bug: the lock ran on
+  a different connection from the update. Now every query of a request, raw SQL
+  included, runs on the one transaction that `withTenant()` opens, and
+  `lockMaterial()` refuses to run without it.
 
 ## Test
 
@@ -78,7 +79,8 @@ See `tests/concurrency/stock-race.test.ts`.
    - after both settle, `reserved_qty` equals the winning quantity (7 or 8)
 
 The test is rerunnable and runs the race 10 times in a loop to catch intermittent
-failures.
+failures. The first version of the test printed failures but still exited as passed.
+The current one fails properly, and CI runs it as the restricted `app` role.
 
 ## Expected result
 
@@ -89,7 +91,7 @@ finds it insufficient for its request, and throws. Exactly one reservation lands
 
 Without the lock (or with a plain `SELECT` inside the transaction), both
 transactions read `available = 10`, both think they can proceed, and both
-commit — `reserved_qty` ends up at 15, which is wrong.
+commit, `reserved_qty` ends up at 15, which is wrong.
 
 ## Deadlock safety for transfers
 
@@ -101,7 +103,7 @@ warehouse 2, transfer B locks warehouse 2 then warehouse 1.
 
 The fix: always lock warehouses in **ascending id order**, regardless of
 transfer direction. Both transfers then lock warehouse 1 first, then warehouse 2,
-and the second one simply waits for the first to commit — no circular wait, no
+and the second one simply waits for the first to commit, no circular wait, no
 deadlock.
 
 See `server/inventory/transfer.ts` for the implementation.

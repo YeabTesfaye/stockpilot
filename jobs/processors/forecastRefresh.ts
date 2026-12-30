@@ -8,8 +8,7 @@ import { forecastDemand } from '../../server/planning/forecast';
  * on the forecast reports page.
  */
 export async function processForecastRefresh(materialIds: string[]) {
-  const results = await Promise.all(
-    materialIds.map(id => forecastDemand(id)),
-  );
+  const results = [];
+  for (const id of materialIds) results.push(await forecastDemand(id));
   return results;
 }

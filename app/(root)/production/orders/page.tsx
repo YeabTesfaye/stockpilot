@@ -181,7 +181,7 @@ export default function ProductionOrdersPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
         title="Production orders"
-        description="Scheduled production runs gated on material availability. Orders are assigned to machines using the earliest-due-date-first heuristic."
+        description="Production runs and the machine each one is booked on. The schedule shows which ones have enough material."
         actions={
           <Button onClick={() => setSheetOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />

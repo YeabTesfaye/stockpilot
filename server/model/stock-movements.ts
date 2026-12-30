@@ -47,3 +47,18 @@ export async function listMaterialMovements(materialId: string): Promise<StockMo
     createdAt: r.createdAt,
   }));
 }
+
+/** One page of the tenant's movements, newest first, with the total count. */
+export async function listMovements(opts: { materialId?: string; limit: number; offset: number }) {
+  const { materialId, limit, offset } = opts;
+  const scope = db.orm.public.StockMovement;
+  const filtered = materialId ? scope.where((m) => m.materialId.eq(materialId)) : scope;
+  const { total } = await filtered.aggregate((a) => ({ total: a.count() }));
+  const movements = await filtered
+    .select('id', 'materialId', 'warehouseId', 'type', 'quantity', 'reference', 'referenceId', 'createdAt')
+    .orderBy((m) => m.createdAt.desc())
+    .limit(limit)
+    .offset(offset)
+    .all();
+  return { movements, total: Number(total) };
+}

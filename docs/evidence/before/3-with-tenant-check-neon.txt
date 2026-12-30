@@ -1,0 +1,6 @@
+1. SET LOCAL with a bound parameter, sent straight to Postgres:
+   rejected: 42601 syntax error at or near "$1"
+2. What db.raw.sql`...` returns (withTenant awaits this value):
+   type=object, has then()=false, keys=parts,planContext
+3. withTenant() called with a real id:
+   no error raised; setting seen by a pool query inside the callback: ""

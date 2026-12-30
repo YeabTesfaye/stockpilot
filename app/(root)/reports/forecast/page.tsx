@@ -158,13 +158,13 @@ export default function ForecastPage() {
                         const maxVal = Math.max(...fc.projection.map(pp => pp.projectedDemand), 1);
                         const height = maxVal > 0 ? (p.projectedDemand / maxVal) * 100 : 0;
                         return (
-                          <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                          <div key={i} className="flex-1 h-full flex flex-col items-center justify-end gap-1">
                             <span className="text-xs text-muted-foreground tabular-nums">
                               {p.projectedDemand.toFixed(0)}
                             </span>
                             <div
                               className="w-full rounded-t bg-primary/60 transition-all"
-                              style={{ height: `${Math.max(height, 2)}%` }}
+                              style={{ height: `${Math.max(height, 2) * 0.55}%` }}
                             />
                             <span className="text-[10px] text-muted-foreground">
                               {new Date(p.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}

@@ -44,6 +44,8 @@ export default function SalesOrderDetailPage() {
         setRequirements(data.requirements);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        setLoading(false);
       }
     })();
     return () => controller.abort();
@@ -159,8 +161,8 @@ export default function SalesOrderDetailPage() {
 
       {hasShortages && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
-          <AlertTriangle className="mr-2 h-4 w-4" />
-          <strong>{totalShortage} units short</strong> across {requirements.filter(r => r.shortage > 0).length} material lines.
+          <AlertTriangle className="mr-2 inline h-4 w-4" />
+          <strong>{totalShortage} units short</strong> across {requirements.filter(r => r.shortage > 0).length} material line{requirements.filter(r => r.shortage > 0).length === 1 ? '' : 's'}.
           Review the shortage rows below before promising delivery.
         </div>
       )}

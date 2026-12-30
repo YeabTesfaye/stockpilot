@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE } from '@/server/auth/cookie';
+import { withTenant } from '@/server/tenancy/withTenant';
 import { listNotifications, getUnreadCount, markAllAsRead } from '@/server/model/notifications';
 
 export async function GET() {
@@ -12,12 +13,15 @@ export async function GET() {
   const session = await getSessionUser(token);
   if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
+  const tenantId = session.memberships[0]?.id;
+  if (!tenantId) return NextResponse.json({ error: 'No tenant' }, { status: 400 });
+
   const userId = session.user.id;
-
-  const notifications = await listNotifications(userId);
-  const unreadCount = await getUnreadCount(userId);
-
-  return NextResponse.json({ notifications, unreadCount });
+  return withTenant(tenantId, async () => {
+    const notifications = await listNotifications(userId);
+    const unreadCount = await getUnreadCount(userId);
+    return NextResponse.json({ notifications, unreadCount });
+  });
 }
 
 export async function POST(request: Request) {
@@ -28,12 +32,15 @@ export async function POST(request: Request) {
   const session = await getSessionUser(token);
   if (!session) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
+  const tenantId = session.memberships[0]?.id;
+  if (!tenantId) return NextResponse.json({ error: 'No tenant' }, { status: 400 });
+
   const userId = session.user.id;
 
   const body = await request.json().catch(() => ({}));
 
   if (body.markAllRead) {
-    await markAllAsRead(userId);
+    await withTenant(tenantId, () => markAllAsRead(userId));
     return NextResponse.json({ success: true });
   }
 

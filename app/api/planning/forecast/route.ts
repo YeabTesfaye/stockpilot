@@ -36,7 +36,9 @@ export async function GET(request: Request) {
       const { listMaterials } = await import('@/server/model/materials');
       const materialList = await listMaterials();
       const materialIds = materialList.map(m => m.id);
-      const forecasts = await Promise.all(materialIds.map(id => forecastDemand(id)));
+      // One transaction means one connection, so the queries run in turn.
+      const forecasts = [];
+      for (const id of materialIds) forecasts.push(await forecastDemand(id));
       return NextResponse.json({ forecasts, generatedAt: new Date().toISOString() });
     } catch (err) {
       return NextResponse.json({ error: err instanceof Error ? err.message : 'Unknown error' }, { status: 500 });

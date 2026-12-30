@@ -1,12 +1,13 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE } from '@/server/auth/cookie';
 import { can } from '@/server/rabc/can';
 import { Action } from '@/server/rabc/permissions';
 import { withTenant } from '@/server/tenancy/withTenant';
+import { enqueueJob } from '@/jobs/queues';
+import { listMovements } from '@/server/model/stock-movements';
 import { recordMovement } from '@/server/inventory/recordMovement';
-import { getPgPool } from '@/server/auth/session';
 
 export async function GET(request: Request) {
   const store = await cookies();
@@ -24,45 +25,14 @@ export async function GET(request: Request) {
   if (!tenantId) return NextResponse.json({ error: 'No tenant' }, { status: 400 });
 
   const { searchParams } = new URL(request.url);
-  const page = Number(searchParams.get('page') ?? '1');
-  const limit = Number(searchParams.get('limit') ?? '50');
+  const page = Math.max(1, Math.trunc(Number(searchParams.get('page') ?? '1')) || 1);
+  const limit = Math.min(500, Math.max(1, Math.trunc(Number(searchParams.get('limit') ?? '50')) || 50));
   const materialId = searchParams.get('materialId') ?? undefined;
 
   return withTenant(tenantId, async () => {
     try {
-      const pool = getPgPool();
-      const conditions: string[] = ['tenant_id = current_setting($1, true)'];
-      const params: (string | number)[] = [tenantId];
-
-      if (materialId) {
-        conditions.push(`material_id = $${params.length + 1}`);
-        params.push(materialId);
-      }
-
-      const whereSql = conditions.join(' AND ');
-      const offset = (page - 1) * limit;
-
-      const countResult = await pool.query(
-        `SELECT COUNT(*) AS total FROM stock_movements WHERE ${whereSql}`,
-        params,
-      );
-      const total = Number(countResult.rows[0].total);
-
-      const rows = await pool.query(
-        `SELECT id, material_id AS "materialId", warehouse_id AS "warehouseId",
-                type, quantity, reference, reference_id AS "referenceId",
-                created_at AS "createdAt"
-         FROM stock_movements
-         WHERE ${whereSql}
-         ORDER BY created_at DESC
-         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-        [...params, limit, offset],
-      );
-
-      return NextResponse.json({
-        movements: rows.rows,
-        pagination: { page, limit, total },
-      });
+      const { movements, total } = await listMovements({ materialId, limit, offset: (page - 1) * limit });
+      return NextResponse.json({ movements, pagination: { page, limit, total } });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       return NextResponse.json({ error: message }, { status: 500 });
@@ -112,7 +82,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Invalid type. Must be one of: ${validTypes.join(', ')}` }, { status: 400 });
   }
 
-  return withTenant(tenantId, async () => {
+  const response = await withTenant(tenantId, async () => {
     try {
       const result = await recordMovement({
         materialId,
@@ -133,4 +103,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
   });
+
+  // The stock change is committed. Check the stock rules in the background.
+  if (response.ok) {
+    after(() => enqueueJob('rules_evaluation', { tenantId, userId: session.user.id, userName: session.user.name }));
+  }
+  return response;
 }

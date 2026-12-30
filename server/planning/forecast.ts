@@ -145,7 +145,7 @@ export async function forecastDemand(materialId: string): Promise<ForecastResult
   if (averageDailyDemand === 0) {
     source = 'none';
   } else if (source === 'none') {
-    source = 'bom_demand';
+    source = 'movements';
   }
 
   // Project forward 7 days.

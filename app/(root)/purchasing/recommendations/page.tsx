@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Package, Clock, DollarSign, AlertTriangle } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -122,6 +123,12 @@ export default function PurchaseRecommendationsPage() {
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap items-center gap-4 text-sm">
+                  <Link
+                    href={`/purchasing/recommendations/${rec.materialId}/suppliers`}
+                    className="order-last ml-auto text-primary underline-offset-4 hover:underline"
+                  >
+                    Compare suppliers
+                  </Link>
                   <div className="flex items-center gap-1.5 text-foreground">
                     <Clock className="h-4 w-4 text-muted-foreground" />
                     <span>{rec.recommendedQuantity} {rec.unit}</span>

@@ -1,0 +1,81 @@
+API isolation probe, 2026-12-30T09:22:56.040Z
+Server database: Neon, pooled connection
+Read requests in flight at once: 4
+login as user A: HTTP 200
+login as user B: HTTP 200
+
+LEAK   200  A: GET /api/materials  -> response contains the other tenant's names
+LEAK   200  A: GET /api/products  -> response contains the other tenant's names
+LEAK   200  A: GET /api/warehouses  -> response contains the other tenant's names
+LEAK   200  A: GET /api/suppliers  -> response contains the other tenant's names
+LEAK   200  A: GET /api/machines  -> response contains the other tenant's names
+LEAK   200  A: GET /api/production-orders  -> response contains the other tenant's names
+LEAK   200  A: GET /api/sales-orders  -> response contains the other tenant's names
+BROKEN 500  A: GET /api/notifications
+BROKEN 200  A: GET /api/stock-movements  -> own rows are missing from the response
+ok     200  A: GET /api/audit-log  -> own rows only
+LEAK   200  A: GET /api/planning/forecast  -> response contains the other tenant's names
+LEAK   200  A: GET /api/planning/production-schedule  -> response contains the other tenant's names
+ok     200  A: GET /api/purchasing/recommendations
+ok     200  A: GET /api/dashboard/overview
+ok     200  A: GET /api/auth/me  -> own rows only
+ok     200  A: GET /api/admin/users
+ok     200  A: GET /api/stock-movements?materialId=b-material-fix
+LEAK   200  A: GET /api/planning/forecast?materialId=b-material-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/suppliers/rank?materialIds=b-material-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/materials/b-material-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/materials/b-material-fix/history  -> response contains the other tenant's names
+LEAK   200  A: GET /api/products/b-product-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/products/b-product-fix/bom/versions  -> response contains the other tenant's ids
+LEAK   200  A: GET /api/products/b-product-fix/max-buildable  -> response contains the other tenant's names
+LEAK   200  A: GET /api/warehouses/b-warehouse-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/suppliers/b-supplier-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/suppliers/b-supplier-fix/materials  -> response contains the other tenant's ids
+LEAK   200  A: GET /api/machines/b-machine-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/production-orders/b-prod-fix  -> response contains the other tenant's names
+LEAK   200  A: GET /api/sales-orders/b-so-fix/requirements  -> response contains the other tenant's names
+LEAK   200  B: GET /api/materials  -> response contains the other tenant's names
+LEAK   200  B: GET /api/products  -> response contains the other tenant's names
+LEAK   200  B: GET /api/warehouses  -> response contains the other tenant's names
+LEAK   200  B: GET /api/suppliers  -> response contains the other tenant's names
+LEAK   200  B: GET /api/machines  -> response contains the other tenant's names
+LEAK   200  B: GET /api/production-orders  -> response contains the other tenant's names
+LEAK   200  B: GET /api/sales-orders  -> response contains the other tenant's names
+BROKEN 500  B: GET /api/notifications
+BROKEN 200  B: GET /api/stock-movements  -> own rows are missing from the response
+ok     200  B: GET /api/audit-log  -> own rows only
+LEAK   200  B: GET /api/planning/forecast  -> response contains the other tenant's names
+LEAK   200  B: GET /api/planning/production-schedule  -> response contains the other tenant's names
+ok     200  B: GET /api/purchasing/recommendations
+ok     200  B: GET /api/dashboard/overview
+ok     200  B: GET /api/auth/me  -> own rows only
+ok     200  B: GET /api/admin/users
+LEAK   200  A: PUT /api/materials/b-material-fix {"minStock":7}  -> tenant B's rows were changed or removed
+LEAK   200  A: PUT /api/products/b-product-fix {"description":"changed by A"}  -> tenant B's rows were changed or removed
+LEAK   200  A: PUT /api/warehouses/b-warehouse-fix {"address":"changed by A"}  -> tenant B's rows were changed or removed
+LEAK   200  A: PUT /api/suppliers/b-supplier-fix {"phone":"changed by A"}  -> tenant B's rows were changed or removed
+LEAK   200  A: PUT /api/machines/b-machine-fix {"capacityPerDay":9}  -> tenant B's rows were changed or removed
+LEAK   200  A: PATCH /api/production-orders/b-prod-fix {"status":"STARTED"}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/materials/b-material-fix/movements {"type":"PURCHASE","quantity":1}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/materials/b-material-fix/reserve {"quantity":1}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/stock-movements {"materialId":"b-material-fix","type":"PURCHASE","quantity":1}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/stock-movements {"materialId":"a-material-fix","warehouseId":"b-warehouse-fix","type":"PURCHASE","quantity":1}  -> a row of A now points at a row of B
+LEAK   201  A: POST /api/inventory/transfers {"materialId":"b-material-fix","fromWarehouseId":"b-warehouse-fix","toWarehouseId":"a-warehouse-fix","quantity":1}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/products/b-product-fix/bom {"materialId":"a-material-fix","quantity":1,"unit":"pcs"}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/products/b-product-fix/bom/versions {"action":"create","items":[{"materialId":"a-material-fix","quantityPerUnit":1,"unit":"pcs"}]}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/products/a-product-fix/bom/versions {"action":"create","items":[{"materialId":"b-material-fix","quantityPerUnit":1,"unit":"pcs"}]}  -> a row of A now points at a row of B
+LEAK   201  A: POST /api/production-orders {"productId":"b-product-fix","machineId":"b-machine-fix","quantity":1}  -> a row of A now points at a row of B
+LEAK   201  A: POST /api/sales-orders {"customer":"cross reference","items":[{"productId":"b-product-fix","quantity":1}]}  -> a row of A now points at a row of B
+LEAK   201  A: POST /api/suppliers/b-supplier-fix/materials {"materialId":"a-material-fix","unitPrice":1}  -> tenant B's rows were changed or removed
+LEAK   201  A: POST /api/suppliers/a-supplier-fix/materials {"materialId":"b-material-fix","unitPrice":1}  -> a row of A now points at a row of B
+LEAK   204  A: DELETE /api/suppliers/b-supplier-fix/materials?materialId=b-material-fix  -> tenant B's rows were changed or removed
+ok     404  A: DELETE /api/products/b-product-fix/bom?materialId=b-material-fix  -> refused
+LEAK   204  A: DELETE /api/sales-orders/b-so-fix  -> tenant B's rows were changed or removed
+LEAK   204  A: DELETE /api/production-orders/b-prod-fix  -> tenant B's rows were changed or removed
+ok     400  A: DELETE /api/machines/b-machine-fix  -> refused
+ok     400  A: DELETE /api/suppliers/b-supplier-fix  -> refused
+LEAK   204  A: DELETE /api/warehouses/b-warehouse-fix  -> tenant B's rows were changed or removed
+ok     404  A: DELETE /api/products/b-product-fix  -> refused
+ok     404  A: DELETE /api/materials/b-material-fix  -> refused
+
+73 requests: 53 leaked, 4 broken, 16 ok.

@@ -22,7 +22,7 @@ export type RequirementRow = {
  * For each sales order item:
  *   1. Find the product's current BOM.
  *   2. For each BOM line, compute totalRequired = quantityOrdered * quantityPerUnit.
- *   3. Look up the material's current_stock to get available.
+ *   3. Look up the material's available stock (on hand minus reserved).
  *   4. shortage = max(0, totalRequired - available).
  *
  * Returns one row per (salesOrderItem × BOM line) so the frontend can show
@@ -57,14 +57,14 @@ export async function explodeRequirements(
 
     for (const bomLine of currentBom.items) {
       const material = await db.orm.public.Material
-        .select('id', 'name', 'sku', 'currentStock', 'unit')
+        .select('id', 'name', 'sku', 'currentStock', 'reservedQty', 'unit')
         .where((m) => m.id.eq(bomLine.materialId))
         .first();
 
       if (!material) continue;
 
       const totalRequired = Math.round(item.quantity * bomLine.quantity);
-      const available = material.currentStock;
+      const available = material.currentStock - material.reservedQty;
       const shortage = Math.max(0, totalRequired - available);
 
       rows.push({

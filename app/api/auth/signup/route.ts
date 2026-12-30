@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { db } from '@/server/db';
+import { withTenant } from '@/server/tenancy/withTenant';
 import { hashPassword } from '@/server/auth/hash';
 import { createSession, getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE, sessionCookieOptions } from '@/server/auth/cookie';
@@ -40,25 +41,23 @@ export async function POST(request: Request) {
 
   const passwordHash = await hashPassword(password);
 
-  // First signup provisions a brand-new company with the user as OWNER.
-  const created = await db.transaction(async (tx) => {
-    const tenant = await tx.orm.public.Tenant.create({ name: companyName });
-    const user = await tx.orm.public.User.create({
+  // Signup provisions a brand-new company with the user as OWNER. The tenant id
+  // is chosen here so that row-level security allows exactly this one tenant.
+  const tenantId = randomUUID();
+  const userId = await withTenant(tenantId, async () => {
+    await db.orm.public.Tenant.create({ id: tenantId, name: companyName });
+    const user = await db.orm.public.User.create({
       name,
       email,
       passwordHash,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    const membership = await tx.orm.public.Membership.create({
-      tenantId: tenant.id,
-      userId: user.id,
-      role: 'OWNER',
-    });
-    return { user, membership };
+    await db.orm.public.Membership.create({ tenantId, userId: user.id, role: 'OWNER' });
+    return user.id;
   });
 
-  const token = await createSession(created.user.id);
+  const token = await createSession(userId);
   const session = await getSessionUser(token);
   if (!session) {
     return NextResponse.json({ error: 'Session could not be established' }, { status: 500 });

@@ -1,0 +1,81 @@
+API isolation probe, 2026-12-30T11:19:18.710Z
+Server database: Neon, pooled connection
+Read requests in flight at once: 4
+login as user A: HTTP 200
+login as user B: HTTP 200
+
+ok     200  A: GET /api/materials  -> own rows only
+ok     200  A: GET /api/products  -> own rows only
+ok     200  A: GET /api/warehouses  -> own rows only
+ok     200  A: GET /api/suppliers  -> own rows only
+ok     200  A: GET /api/machines  -> own rows only
+ok     200  A: GET /api/production-orders  -> own rows only
+ok     200  A: GET /api/sales-orders  -> own rows only
+ok     200  A: GET /api/notifications  -> own rows only
+ok     200  A: GET /api/stock-movements  -> own rows only
+ok     200  A: GET /api/audit-log  -> own rows only
+ok     200  A: GET /api/planning/forecast  -> own rows only
+ok     200  A: GET /api/planning/production-schedule  -> own rows only
+ok     200  A: GET /api/purchasing/recommendations
+ok     200  A: GET /api/dashboard/overview
+ok     200  A: GET /api/auth/me  -> own rows only
+ok     200  A: GET /api/admin/users  -> own rows only
+ok     200  A: GET /api/stock-movements?materialId=b-material-fix
+ok     200  A: GET /api/planning/forecast?materialId=b-material-fix
+ok     200  A: GET /api/suppliers/rank?materialIds=b-material-fix
+ok     404  A: GET /api/materials/b-material-fix
+ok     200  A: GET /api/materials/b-material-fix/history
+ok     404  A: GET /api/products/b-product-fix
+ok     404  A: GET /api/products/b-product-fix/bom/versions
+ok     404  A: GET /api/products/b-product-fix/max-buildable
+ok     404  A: GET /api/warehouses/b-warehouse-fix
+ok     404  A: GET /api/suppliers/b-supplier-fix
+ok     200  A: GET /api/suppliers/b-supplier-fix/materials
+ok     404  A: GET /api/machines/b-machine-fix
+ok     404  A: GET /api/production-orders/b-prod-fix
+ok     200  A: GET /api/sales-orders/b-so-fix/requirements
+ok     200  B: GET /api/materials  -> own rows only
+ok     200  B: GET /api/products  -> own rows only
+ok     200  B: GET /api/warehouses  -> own rows only
+ok     200  B: GET /api/suppliers  -> own rows only
+ok     200  B: GET /api/machines  -> own rows only
+ok     200  B: GET /api/production-orders  -> own rows only
+ok     200  B: GET /api/sales-orders  -> own rows only
+ok     200  B: GET /api/notifications  -> own rows only
+ok     200  B: GET /api/stock-movements  -> own rows only
+ok     200  B: GET /api/audit-log  -> own rows only
+ok     200  B: GET /api/planning/forecast  -> own rows only
+ok     200  B: GET /api/planning/production-schedule  -> own rows only
+ok     200  B: GET /api/purchasing/recommendations
+ok     200  B: GET /api/dashboard/overview
+ok     200  B: GET /api/auth/me  -> own rows only
+ok     200  B: GET /api/admin/users  -> own rows only
+ok     404  A: PUT /api/materials/b-material-fix {"minStock":7}  -> refused
+ok     404  A: PUT /api/products/b-product-fix {"description":"changed by A"}  -> refused
+ok     404  A: PUT /api/warehouses/b-warehouse-fix {"address":"changed by A"}  -> refused
+ok     400  A: PUT /api/suppliers/b-supplier-fix {"phone":"changed by A"}  -> refused
+ok     400  A: PUT /api/machines/b-machine-fix {"capacityPerDay":9}  -> refused
+ok     400  A: PATCH /api/production-orders/b-prod-fix {"status":"STARTED"}  -> refused
+ok     400  A: POST /api/materials/b-material-fix/movements {"type":"PURCHASE","quantity":1}  -> refused
+ok     400  A: POST /api/materials/b-material-fix/reserve {"quantity":1}  -> refused
+ok     400  A: POST /api/stock-movements {"materialId":"b-material-fix","type":"PURCHASE","quantity":1}  -> refused
+ok     400  A: POST /api/stock-movements {"materialId":"a-material-fix","warehouseId":"b-warehouse-fix","type":"PURCHASE","quantity":1}  -> refused
+ok     400  A: POST /api/inventory/transfers {"materialId":"b-material-fix","fromWarehouseId":"b-warehouse-fix","toWarehouseId":"a-warehouse-fix","quantity":1}  -> refused
+ok     404  A: POST /api/products/b-product-fix/bom {"materialId":"a-material-fix","quantity":1,"unit":"pcs"}  -> refused
+ok     400  A: POST /api/products/b-product-fix/bom/versions {"action":"create","items":[{"materialId":"a-material-fix","quantityPerUnit":1,"unit":"pcs"}]}  -> refused
+ok     400  A: POST /api/products/a-product-fix/bom/versions {"action":"create","items":[{"materialId":"b-material-fix","quantityPerUnit":1,"unit":"pcs"}]}  -> refused
+ok     400  A: POST /api/production-orders {"productId":"b-product-fix","machineId":"b-machine-fix","quantity":1}  -> refused
+ok     400  A: POST /api/sales-orders {"customer":"cross reference","items":[{"productId":"b-product-fix","quantity":1}]}  -> refused
+ok     400  A: POST /api/suppliers/b-supplier-fix/materials {"materialId":"a-material-fix","unitPrice":1}  -> refused
+ok     400  A: POST /api/suppliers/a-supplier-fix/materials {"materialId":"b-material-fix","unitPrice":1}  -> refused
+ok     400  A: DELETE /api/suppliers/b-supplier-fix/materials?materialId=b-material-fix  -> refused
+ok     404  A: DELETE /api/products/b-product-fix/bom?materialId=b-material-fix  -> refused
+ok     404  A: DELETE /api/sales-orders/b-so-fix  -> refused
+ok     400  A: DELETE /api/production-orders/b-prod-fix  -> refused
+ok     400  A: DELETE /api/machines/b-machine-fix  -> refused
+ok     400  A: DELETE /api/suppliers/b-supplier-fix  -> refused
+ok     404  A: DELETE /api/warehouses/b-warehouse-fix  -> refused
+ok     404  A: DELETE /api/products/b-product-fix  -> refused
+ok     404  A: DELETE /api/materials/b-material-fix  -> refused
+
+73 requests: 0 leaked, 0 broken, 73 ok.

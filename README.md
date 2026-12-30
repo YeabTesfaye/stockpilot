@@ -1,328 +1,207 @@
 # StockPilot
 
-Inventory intelligence for small manufacturers — a lightweight MRP system that
-tells you what you can build, what you're short on, what to buy, and when
-you'll run out. Fully deterministic: no LLM in the core engine.
+Inventory and production planning for small manufacturers. StockPilot answers
+four questions from live stock data: what can we build, what are we short of,
+what should we buy, and which production orders are at risk. Every answer is
+plain arithmetic. There is no AI in it.
 
-## Problem
+This is my own demo project, not client work. The two companies in it are made
+up.
 
-Small manufacturers plan production and purchasing from spreadsheets or gut
-feel. They can't quickly answer "can we fulfill this order?", "what should we
-buy right now?", or "which orders are at risk?" — and the moment two people
-touch inventory at the same time, spreadsheets silently go wrong.
+![Dashboard](docs/screenshots/dashboard.png)
 
-## Solution
+## What to look at first
 
-StockPilot models the manufacturing domain directly — products, materials,
-bills of materials, warehouses, suppliers, and an immutable stock-movement
-ledger — and answers those questions with explainable, deterministic
-calculations instead of a black box.
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         Next.js App Router                    │
-│  ┌──────────────┐  ┌──────────────┐  ┌───────────────────┐  │
-│  │   Pages (UI)  │  │  Route Handlers │  │  Server Components │  │
-│  └──────┬───────┘  └──────┬───────┘  └────────┬──────────┘  │
-│         │                 │                    │              │
-│         └─────────────────┼────────────────────┘              │
-│                           │                                   │
-│                    ┌──────┴──────┐                            │
-│                    │   can()      │  (RBAC gate)              │
-│                    │   withTenant │  (RLS session binding)    │
-│                    └──────┬──────┘                            │
-└───────────────────────────┼───────────────────────────────────┘
-                            │
-┌───────────────────────────┼───────────────────────────────────┐
-│              PostgreSQL (single schema, RLS)                   │
-│  ┌──────────┐ ┌──────────┐ ┌────────────┐ ┌──────────────┐   │
-│  │ tenants  │ │  users   │ │ memberships│ │  audit_logs   │   │
-│  └──────────┘ └──────────┘ └────────────┘ └──────────────┘   │
-│  ┌──────────┐ ┌──────────┐ ┌────────────┐ ┌──────────────┐   │
-│  │ materials│ │ products │ │   boms     │ │stock_movements│   │
-│  └──────────┘ └──────────┘ └────────────┘ └──────────────┘   │
-│  ┌──────────┐ ┌──────────┐ ┌────────────┐ ┌──────────────┐   │
-│  │warehouses│ │   bom_items│ │sales_orders│ │notifications │   │
-│  └──────────┘ └──────────┘ └────────────┘ └──────────────┘   │
-│  ┌──────────┐ ┌──────────┐ ┌────────────┐                    │
-│  │ suppliers│ │supplier_mat│ │purchase_orders│                 │
-│  └──────────┘ └──────────┘ └────────────┘                    │
-│  ┌──────────┐ ┌──────────┐                                   │
-│  │ machines │ │prod_orders│                                   │
-│  └──────────┘ └──────────┘                                   │
-└─────────────────────────────────────────────────────────────────┘
-                            │
-              ┌─────────────┴─────────────┐
-              │        Redis + BullMQ       │
-              │  (job queue, separate worker)│
-              └────────────────────────────┘
-```
-
-- **Next.js (App Router)** — UI + REST API via Route Handlers; server
-  components read the session cookie directly
-- **PostgreSQL** — source of truth; every tenant-owned table is RLS-protected
-  with a single `tenant_id = current_setting('app.current_tenant_id')` policy.
-  The app connects as a plain role (no superuser, no BYPASSRLS).
-- **Redis + BullMQ** — background jobs (purchase recommendations, reorder-point
-  refresh, forecast refresh, notifications). The worker is a separate process
-  (`pnpm run worker`). In v1 the recommendations screen recomputes on demand;
-  the worker stubs are wired for when a queue runner is added.
-- **Docker Compose** — local dev parity with production (Postgres + Redis).
-
-### Key design decisions
-
-- **Row-level security, not application-only tenancy.** RLS is the backstop.
-  Even if application code has a bug, the DB won't return another tenant's
-  rows. See `prisma/policies.sql` and the Day 1 vs Day 2 leak-query comparison
-  in `docs/writeups/day1-leak-before-rls.md`.
-- **Single `can()` permission gate.** Every API handler checks `can()` before
-  touching data. The permission matrix lives in `server/rabc/permissions.ts`.
-- **`withTenant()` everywhere.** Every DB query runs inside `withTenant()`,
-  which sets `app.current_tenant_id` via `SET LOCAL` in a transaction. There
-  is no code path that queries the DB without a tenant context (except the
-  `get_user_role_bindings` SECURITY DEFINER function used during login).
-- **Immutable movement ledger.** `recordMovement()` is the only function that
-  mutates `current_stock`. Every inventory change is an append-only row.
-- **Pessimistic row locking for reservations.** `SELECT ... FOR NO KEY UPDATE`
-  inside a transaction closes the check-then-act race. See
-  `docs/writeups/concurrency-case-study.md`.
+- **[docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md)**: this README used to say
+  that the database keeps companies apart. I tested that claim and it was false:
+  one company could read and change another's data. The review shows the proof,
+  the fix and the retest.
+- **[prisma/security](prisma/security)**: role, grants, functions and row-level
+  security policies.
+- **[tests/isolation](tests/isolation)**: the tests that attack every tenant
+  table and the API as another company. CI runs them on every pull request.
 
 ## Features
 
-- Multi-tenant, role-based access (Owner / Production Manager / Purchasing /
-  Warehouse Staff / Viewer)
-- Dashboard overview: materials, orders at risk, production capacity, expected
-  stockouts, late deliveries — all real numbers from the DB
-- Bill-of-materials–driven "max buildable units" calculation (420 chairs
-  limited by backrests in the seed data)
-- Sales-order → material-requirements explosion with shortage detection
-  (`StatusBadge variant="danger"` on shortage rows)
-- Automated purchase recommendations and supplier ranking
-  (`1 / (unitPrice * leadTimeDays)` scoring)
-- Reorder-point engine with `ReorderStatusBadge` on the materials DataTable
-- 7-day moving-average demand forecasting (bar chart per material)
-- Heuristic production scheduling (earliest-due-date-first, material-gated)
-  with inline status transitions (SCHEDULED → STARTED → COMPLETED/CANCELLED)
-- Immutable stock-movement ledger with `MovementTypeBadge` color coding
-  (green PURCHASE/RETURN, red SALE/DAMAGE, neutral TRANSFER/ADJUSTMENT)
-- Concurrency-safe reservations (`FOR NO KEY UPDATE` lock) with a race test
-- Manual stock adjustments with idempotency-key replay protection
-- Deadlock-safe warehouse transfers (lock warehouses in ascending id order)
-- Full audit log, structured logging (`lib/logger.ts`), health/readiness
-  probes (`/api/health`, `/api/ready`)
-- In-app notifications with `NotificationBell` (Popover + unread Badge)
-
-## Tech Stack
-
-TypeScript, Next.js 16, PostgreSQL 16, Prisma 8 (contract + raw SQL), Redis 7,
-BullMQ, Docker, Tailwind CSS 4, Radix UI primitives, Lucide icons.
-
-## First run (demo walkthrough)
-
-StockPilot ships with seeded demo data (Acme Manufacturing + Beta Plastics,
-including the CHAIR-001 executive-chair example). After the setup below, the
-fastest way to experience the product is:
-
-1. **Dashboard** — `/dashboard`. Read the stat tiles (materials, orders at risk,
-   production capacity, expected stockouts) and the at-risk list. This is the
-   before-state for the whole demo.
-2. **Max buildable** — open a product page (e.g. CHAIR-001) then
-   `/products/<id>/max-buildable`. Confirm the seed says 420 chairs, limited
-   by backrests. This is the core "can we manufacture N units?" answer.
-3. **Requirements / shortage** — create a sales order for CHAIR-001, then open
-   `/sales-orders/<id>`. The requirements table flags shortage rows with
-   `StatusBadge status="danger"`.
-4. **Purchase recommendations + supplier ranking** — `/purchasing/recommendations`
-   then drill into `/purchasing/recommendations/<id>/suppliers`. Recommended vs
-   alternative suppliers are shown with plain-text reasoning.
-5. **Production schedule** — `/production/schedule`. Machines × days grid with
-   color-coded order chips. Start/complete a production order from
-   `/production/orders` to watch the grid update.
-6. **Movement ledger** — `/inventory/materials/<id>/history`. Every stock
-   change is an append-only row with `MovementTypeBadge` color coding.
-7. **Concurrency demo** — open two tabs on
-   `/inventory/materials/<id>/reserve` and reserve from the same material
-   simultaneously. One succeeds; the other fails with an insufficient-stock
-   alert. This is the Day 12 centerpiece.
-
-```bash
-docker compose up -d            # Postgres + Redis
-cp .env.example .env            # fill in DATABASE_URL, REDIS_URL, etc.
-npx prisma contract emit       # regenerate types from schema
-dotenv -e .env -- npx prisma db migrate   # apply migrations
-pnpm run db:seed                # seed demo data (Acme + Beta)
-pnpm dev                        # web, http://localhost:3000
-pnpm run worker                 # background jobs, separate terminal
-```
-
-### Running with the DB already migrated
-
-```bash
-pnpm run build:app              # contract emit + Next.js build
-pnpm start                      # production server
-```
-
-### Applying migration scripts manually
-
-When `db migrate` is blocked by RLS verification, use the manual SQL scripts:
-
-```bash
-pnpm run db:apply-week3          # Week 3 tables (suppliers, machines, etc.)
-```
-
-## Testing
-
-```bash
-# Unit + integration smoke tests (no DB needed for unit tests)
-pnpm exec tsx tests/unit/reorder-point.test.ts
-pnpm exec tsx tests/unit/max-buildable.test.ts
-
-# Integration smoke (needs DB + running dev server + session cookie)
-TEST_SESSION_COOKIE=... pnpm exec tsx tests/integration/smoke-overview.test.ts
-
-# Concurrency race test — the centerpiece test (needs DB)
-pnpm exec tsx tests/concurrency/stock-race.test.ts
-```
-
-The race test seeds a material with 10 units and fires two concurrent
-reservations (8 and 7). Exactly one wins. It runs 10 iterations in a loop.
-
-## Load testing + benchmarks
-
-```bash
-# Load test: hammer materials/schedule/overview endpoints
-LOAD_CONCURRENCY=10 LOAD_DURATION_MS=30000 TEST_SESSION_COOKIE=... \
-  node scripts/load-test.js
-
-# Query benchmark: time the inventory availability query at different scales
-BENCH_ITERATIONS=100 BENCH_MATERIAL_COUNT=50 \
-  pnpm exec tsx scripts/benchmark-inventory-query.ts
-```
-
-## Deployment
-
-1. Push to the deploy target (VPS, Render, Fly.io, etc.).
-2. Start Postgres + Redis (Docker Compose or managed).
-3. Apply migrations: `dotenv -e .env -- npx prisma db migrate`.
-4. If RLS verification blocks the migrate step, run the manual SQL scripts
-   in `scripts/` instead.
-5. Seed: `pnpm run db:seed` (only on first deploy or when reseding).
-6. Start the web process: `pnpm start` (or `pnpm dev` in dev).
-7. Start the worker process separately: `pnpm run worker`.
-8. Point a reverse proxy (Caddy, nginx, etc.) at the web process.
-
-## Security Considerations
-
-- Tenant isolation enforced at the database layer via PostgreSQL RLS, not
-  only in application code. Every tenant-owned table has a policy that
-  compares `tenant_id` to `current_setting('app.current_tenant_id')`.
-- The app DB role is a plain role (no `SUPERUSER`, no `BYPASSRLS`). Confirm:
-  `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'app'` —
-  both must be `f`.
-- Passwords hashed with argon2; sessions are server-side (DB-backed token
-  hash) and revocable.
-- Every mutation is permission-checked through a single `can()` function and
-  recorded in an append-only audit log.
-- Stock reservations use `FOR NO KEY UPDATE` row locking inside a transaction
-  to close the check-then-act race.
-- Idempotency keys on stock movements prevent double-counting on retry.
-- Transfers lock warehouses in ascending id order to prevent deadlocks.
-- The Day 26 security sweep (see
-  `docs/writeups/security-sweep-week4.md`) verified all 7 break tasks:
-  concurrent stock consumption, idempotency replay, negative inventory guard,
-  cross-tenant ID guessing, production order delete vs ledger integrity,
-  worker crash duplicates, and sales-order double-submit.
-
-## Performance Considerations
-
-- Inventory reservation is O(1) per material: a single row lock + check +
-  update, no table scans.
-- Max-buildable and schedule both load the BOM + material stock in bounded
-  queries (one per BOM line / one per material). The benchmark script
-  (`scripts/benchmark-inventory-query.ts`) documents the baseline.
-- Load-test script (`scripts/load-test.js`) can be pointed at any running
-  instance to get p50/p95/p99 latency for the heavy endpoints.
-- The overview dashboard computes all tiles in a single server-side request
-  (one round trip to Postgres per tile group, all inside `withTenant`).
-- RLS adds a small per-query overhead (the policy evaluation). At this scale
-  it is negligible; if a tenant grows past ~100k rows in a table, consider
-  adding composite indexes that include `tenant_id` as the leading column.
+- Accounts for several companies (tenants), with five roles: Owner, Production
+  Manager, Purchasing, Warehouse Staff and Viewer
+- Dashboard: materials, production orders at risk, machine capacity, stockouts,
+  late orders and alerts
+- Versioned bills of materials and "max buildable units", with the material that
+  limits the number
+- Sales orders broken down into the materials they need, with shortages marked
+- Purchase recommendations and supplier ranking: `1 / (unit price × lead time)`
+- Reorder points and a 7-day moving average demand forecast
+- A production schedule per machine, earliest due date first. Orders without
+  enough material are left out
+- A stock movement ledger the app can add to but not rewrite, manual adjustments
+  that are safe to retry, warehouse transfers and reservations
+- An audit log of stock changes, health and readiness endpoints, structured logs
+- Low-stock alerts, created by a background worker
 
 ## Screenshots
 
-All screenshots below are from the seeded demo (Acme Manufacturing + Beta
-Plastics) with the chair example (CHAIR-001) and 2-3 additional products.
+All taken from the running app with the demo data.
 
-### Dashboard overview (dark mode)
+| Max buildable: 420 chairs, limited by backrests | Sales order with a shortage |
+|---|---|
+| ![Max buildable units](docs/screenshots/max-buildable.png) | ![Sales order shortage](docs/screenshots/sales-order-shortage.png) |
 
-![Dashboard overview — dark mode](/screenshots/dashboard-dark.png)
+![Supplier ranking](docs/screenshots/supplier-ranking.png)
 
-### Dashboard overview (light mode)
+## How it works
 
-![Dashboard overview — light mode](/screenshots/dashboard-light.png)
+```
+Browser
+   |
+Next.js: pages and API routes
+   |   1. session cookie -> user, company, role
+   |   2. can(): is this role allowed to do this?
+   |   3. withTenant(): one transaction that knows the company
+   |
+PostgreSQL, connected as the restricted role "app"
+   |   row-level security on all 18 tenant tables
+   |
+Redis + BullMQ -> worker (also role "app") -> low-stock alerts
+```
 
-### Max buildable — 420 chairs, limited by Backrests
+- **Tenant isolation.** `withTenant()` opens a transaction, sets the company with
+  `set_config('app.current_tenant_id', $1, true)`, and runs every query of the
+  request on that same transaction. The setting ends with the transaction, so it
+  is safe behind a connection pooler. With no company set, tenant tables return
+  no rows.
+- **Two database logins.** Migrations and the seed use the owner
+  (`ADMIN_DATABASE_URL`). The app, the worker and the tests use `app`
+  (`DATABASE_URL`): no superuser, no BYPASSRLS, owns nothing, and has only the
+  grants the code needs.
+- **Permissions.** API routes check `can()` with the matrix in
+  `server/rabc/permissions.ts`. Notifications need only a login, because users
+  see only their own.
+- **Stock.** On-hand stock changes only through `recordMovement()` in
+  `server/inventory/`. It locks the material row with `FOR NO KEY UPDATE`, so two
+  people cannot spend the same stock.
+- **Worker.** After a stock change the app queues a `rules_evaluation` job, which
+  creates the low-stock alerts. The worker can also process forecast, reorder
+  point and recommendation jobs, but nothing queues those today: the screens
+  calculate them on demand. Without Redis the app works, but no alerts are made.
 
-![Max buildable — dark mode](/screenshots/max-buildable-dark.png)
+## Run it locally
 
-![Max buildable — light mode](/screenshots/max-buildable-light.png)
+You need Node 22, pnpm 11 and Docker.
 
-### Sales order requirements with shortage rows
+```bash
+docker compose up -d --wait     # Postgres and Redis
+cp .env.example .env            # the local values are already filled in
+pnpm install
+pnpm run db:app-role            # creates the app role, writes DATABASE_URL to .env
+pnpm run db:migrate             # tables, then grants, functions and policies
+pnpm run db:seed                # demo data
+pnpm run dev                    # http://localhost:3000
+pnpm run worker                 # in a second terminal
+```
 
-![Sales order requirements — dark mode](/screenshots/sales-orders-dark.png)
+Log in with password `stockpilot-seed`:
 
-![Sales order requirements — light mode](/screenshots/sales-orders-light.png)
+| Email | Company | Role |
+|---|---|---|
+| `ada@acme.test` | Acme Manufacturing | Owner |
+| `grace@acme.test` | Acme Manufacturing | Warehouse Staff |
+| `alan@beta.test` | Beta Plastics | Owner |
+| `katherine@beta.test` | Beta Plastics | Viewer |
+| `sam@example.test` | both | Owner at Acme, Viewer at Beta |
 
-### Supplier ranking
+These accounts are for demos only. Do not seed a database that holds real data:
+the seed replaces both demo companies.
 
-![Supplier ranking — dark mode](/screenshots/supplier-ranking-dark.png)
+### A short tour
 
-![Supplier ranking — light mode](/screenshots/supplier-ranking-light.png)
+1. `/dashboard`: two production orders are at risk. One is late, and one needs
+   more steel frames than there are.
+2. `/products`, then Executive Chair, then Max buildable: 420, limited by
+   backrests.
+3. `/sales-orders`, then the order for 500 chairs: 80 backrests short.
+4. `/purchasing/recommendations`, then Compare suppliers on Wheels. The cheapest
+   supplier comes last because it takes 30 days.
+5. `/inventory/materials`, open a material, then Reserve, in two browser tabs. If
+   the two requests together ask for more than there is, the second one is
+   refused.
 
-### Production schedule grid
+## Neon setup
 
-![Production schedule grid — dark mode](/screenshots/schedule-dark.png)
+1. Create a Neon project with an empty database.
+2. In `.env`, set `ADMIN_DATABASE_URL` to the **direct** connection string of
+   `neondb_owner`, `NEON_POOLED_URL` to the **pooled** one, and `REDIS_URL`.
+3. Run `pnpm run db:app-role`, `pnpm run db:migrate` and `pnpm run db:seed`.
 
-![Production schedule grid — light mode](/screenshots/schedule-light.png)
+`db:app-role` creates the role with plain SQL. That matters: roles made in the
+Neon console, API or CLI join `neon_superuser`, which can bypass row-level
+security. The script stops if `app` has any such right. It writes the pooled
+connection string for `app` to `.env` and never prints it. Running it again sets a
+new password.
 
-### Material movement ledger
+Never use `neondb_owner` for the app. It has BYPASSRLS, so the policies do not
+apply to it. In production, give the web app and the worker only `DATABASE_URL`
+and `REDIS_URL`.
 
-![Material movement ledger — dark mode](/screenshots/movement-ledger-dark.png)
+## Tests
 
-![Material movement ledger — light mode](/screenshots/movement-ledger-light.png)
+```bash
+pnpm run test:unit          # no database needed
+pnpm run test:isolation     # every tenant table as another company, tenant context, catalog
+pnpm run test:concurrency   # reservations, retries, transfers
+pnpm run test:api           # needs demo data, a running app and the worker
+```
 
-### Reserve stock — two-tab concurrency demo
+- The isolation tests connect as `app` and try to read, insert, update and delete
+  another company's rows in every tenant table.
+- One test reads the Postgres catalog. It fails if a tenant table lacks forced
+  row-level security or a policy, or if `app` could bypass it.
+- `test:api` logs in as two users from different companies and sends 73 requests,
+  most of them aimed at the other company's data.
+- CI runs all of this on its own Postgres, with no Neon secrets, then builds the
+  Docker image and logs in to it.
 
-[Insert screenshot: two browser tabs on /inventory/materials/<id>/reserve,
-one showing a success Alert, the other showing an insufficient-stock error.]
+Saved results are in [docs/evidence](docs/evidence).
 
-## Tradeoffs
+Two measuring scripts, neither with a pass mark: `node scripts/load-test.js`
+(needs `TEST_SESSION_COOKIE`) and `pnpm exec tsx scripts/benchmark-inventory-query.ts`.
 
-- Shared-schema + RLS multi-tenancy chosen over schema-per-tenant for
-  operational simplicity at this scale; documented migration path if a
-  future tenant needs dedicated isolation.
-- Production scheduling is a greedy earliest-due-date-first heuristic,
-  not an optimizer — documented as a known limitation, not hidden.
-- BOMs are single-level in v1; multi-level (sub-assembly) explosion is
-  future work.
-- Purchase recommendations are computed on demand, not persisted by a worker
-  in v1 — the Day 16 job stubs are wired but not yet connected to a queue
-  runner. Add idempotency keys before the worker writes to a recommendation
-  table.
-- Sales-order creation is not idempotent (no idempotency key yet) — a retry
-  creates a second distinct order. Add an idempotency key field if duplicate
-  suppression is needed.
+## Docker image
 
-## Future Improvements
+The same image runs the web app, the worker and the migrations.
 
-- Multi-level BOM explosion with cycle detection
-- Exponential smoothing / seasonality in forecasting
-- Optimization-based (not greedy) production scheduling
-- Persisted purchase recommendations with a connected BullMQ worker and
-  idempotency keys
-- Sales-order idempotency key
-- StockPilot 2.0: an optional AI layer on top of this deterministic core —
-  a natural-language interface that calls the existing planning endpoints,
-  framed explicitly as an assistant layer, not a replacement for the engine.
+```bash
+docker build -t stockpilot .
+docker run -p 3000:3000 -e DATABASE_URL -e REDIS_URL stockpilot
+docker run -e DATABASE_URL -e REDIS_URL stockpilot node --import tsx jobs/worker.ts
+docker run -e ADMIN_DATABASE_URL stockpilot node --import tsx scripts/migrate.ts
+```
+
+`db:migrate` is safe to repeat. When there is a schema change, the app loses
+access to the database until the migration and the policies are both in place, so
+expect a short interruption.
+
+## Known limits
+
+- `users` and `sessions` are shared between companies and have no row-level
+  security. SECURITY_REVIEW.md explains this and the other remaining limits.
+- A user in several companies always works in the one they joined first. There is
+  no switcher.
+- Purchase orders exist as tables only. There is no screen for them.
+- Bills of materials have one level: no sub-assemblies.
+- The schedule does not check daily machine capacity, and it does not take
+  material used by an earlier order away from a later one.
+- Completing a production order does not change stock.
+- The audit log covers stock changes, not edits to products, suppliers or orders.
+- Creating the same sales order twice makes two orders.
+- Pages run several small queries one after another, so the distance between the
+  app and the database matters. Keep them in the same region.
+
+## Built with
+
+TypeScript, Next.js 16, React 19, PostgreSQL 16, Prisma 8 (release candidate),
+Redis 7, BullMQ, Tailwind CSS 4 and Radix UI.
+
+## License
+
+[MIT](LICENSE)

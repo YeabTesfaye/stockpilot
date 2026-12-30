@@ -64,8 +64,6 @@ export async function updateMaterial(
     description?: string | null;
     unit?: string;
     minStock?: number;
-    currentStock?: number;
-    reservedQty?: number;
   },
 ): Promise<Material> {
   const existing = await db.orm.public.Material
@@ -88,8 +86,6 @@ export async function updateMaterial(
       description: input.description !== undefined ? (input.description ?? existing.description) : existing.description,
       unit: input.unit ?? existing.unit,
       minStock: input.minStock ?? existing.minStock,
-      currentStock: input.currentStock ?? existing.currentStock,
-      reservedQty: input.reservedQty ?? existing.reservedQty,
     });
 
   const updated = await db.orm.public.Material

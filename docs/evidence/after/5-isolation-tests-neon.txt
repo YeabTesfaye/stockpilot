@@ -1,0 +1,37 @@
+login as user A: HTTP 200
+login as user B: HTTP 200
+73 requests: 0 leaked, 0 broken, 73 ok.
+✔ no API route reads or changes the other tenant's data (55307.5174ms)
+✔ the app connects as the restricted role (1130.7874ms)
+tenant tables checked: 18; global tables allowed: users, sessions
+✔ every tenant table has forced RLS and a full policy, and app has no extra rights (936.1109ms)
+✔ the probes cover every tenant table (885.9722ms)
+✔ the catalog check notices a new table without protection (1800.2758ms)
+✔ the catalog check notices RLS that is not forced (1126.6348ms)
+✔ the catalog check notices RLS that is switched off (1633.028ms)
+✔ the catalog check notices a missing policy (1517.9879ms)
+✔ the catalog check notices an extra policy that opens a table (1123.0384ms)
+✔ the catalog check notices an extra grant (1099.2275ms)
+✔ the catalog check notices another SECURITY DEFINER function (1118.343ms)
+✔ the policies hold on their own, even if app had every table right (52808.741ms)
+✔ password hashes verify only the right password (2508.4003ms)
+✔ a session resolves to its user and membership until it is revoked (1885.4574ms)
+✔ revoke-all ends every session of that user and nobody else's (1016.0658ms)
+0 of 117 attempts got through.
+✔ no read, insert, update or delete crosses tenants in any table (14512.6459ms)
+✔ every query in withTenant uses one transaction, raw queries included (8265.5202ms)
+✔ parallel requests from two tenants never mix (18337.4669ms)
+✔ no tenant means no rows, in every tenant table (4502.3946ms)
+✔ a reused connection does not remember the last tenant (1697.5205ms)
+✔ an error or an error response rolls everything back (2351.3014ms)
+✔ a transaction cannot switch tenants, and a late query fails closed (1666.6523ms)
+✔ row locks refuse to run without a tenant transaction (0.8123ms)
+✔ the worker works for one tenant only, and only for its members (2434.4278ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68707.6969

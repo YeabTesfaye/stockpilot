@@ -1,0 +1,29 @@
+// Run from the repo root against the ORIGINAL server/tenancy/withTenant.ts.
+import { Pool } from 'pg';
+import { db } from './server/db';
+import { withTenant } from './server/tenancy/withTenant';
+
+async function main() {
+  const pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
+
+  console.log('1. SET LOCAL with a bound parameter, sent straight to Postgres:');
+  const c = await pool.connect();
+  await c.query('BEGIN');
+  await c.query('SET LOCAL app.current_tenant_id = $1', ['tenant-a'])
+    .then(() => console.log('   accepted'), (e) => console.log(`   rejected: ${e.code} ${e.message}`));
+  await c.query('ROLLBACK');
+  c.release();
+
+  console.log('2. What db.raw.sql`...` returns (withTenant awaits this value):');
+  const value = db.raw.sql`SET LOCAL app.current_tenant_id = ${'tenant-a'}` as unknown as Record<string, unknown>;
+  console.log(`   type=${typeof value}, has then()=${typeof value['then'] === 'function'}, keys=${Object.keys(value).join(',')}`);
+
+  console.log('3. withTenant() called with a real id:');
+  await withTenant('tenant-a', async () => {
+    const { rows } = await pool.query(`SELECT current_setting('app.current_tenant_id', true) AS tenant, txid_current_if_assigned() AS tx`);
+    console.log(`   no error raised; setting seen by a pool query inside the callback: ${JSON.stringify(rows[0].tenant)}`);
+  });
+  await pool.end();
+  await db.close();
+}
+main().catch((e) => { console.error(e); process.exitCode = 1; });

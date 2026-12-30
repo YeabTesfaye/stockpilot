@@ -1,7 +1,6 @@
 import { db } from '../db';
-import { getPgPool } from '../auth/session';
 import { audit } from '../audit/log';
-import type { ResourceType } from '../audit/log';
+import { lockMaterial } from './lockMaterial';
 
 /** Result of a successful reservation. */
 export type ReservationResult = {
@@ -22,7 +21,8 @@ export type ReservationResult = {
  * reserved counter. The available-to-promise figure is `current_stock −
  * reserved_qty` and is computed on read.
  *
- * Concurrency: the read + check + update is wrapped in a transaction with
+ * Concurrency: this must run inside `withTenant`, whose transaction holds the
+ * lock. The read + check + update happens under
  * `SELECT ... FOR NO KEY UPDATE` on the material row. This acquires a row-level
  * lock that blocks concurrent writers to the same material, so two parallel
  * reservations can't both read the same available stock and both succeed — the
@@ -64,15 +64,7 @@ export async function reserveStock(
   // Lock the material row so concurrent reservations serialize on the same
   // material. FOR NO KEY UPDATE is enough: we only change reserved_qty, not
   // any key column, and this lock mode doesn't block FK-sharing readers.
-  const pool = getPgPool();
-  const locked = await pool.query(
-    `SELECT id, current_stock AS "currentStock", reserved_qty AS "reservedQty"
-     FROM materials
-     WHERE id = $1
-     FOR NO KEY UPDATE`,
-    [materialId],
-  );
-  const material = locked.rows[0] as { id: string; currentStock: number; reservedQty: number } | undefined;
+  const material = await lockMaterial(materialId);
   if (!material) throw new Error('Material not found');
 
   const available = material.currentStock - material.reservedQty;
@@ -121,15 +113,7 @@ export async function releaseReservation(
 ): Promise<ReservationResult> {
   if (quantity <= 0) throw new Error('Release quantity must be positive');
 
-  const pool = getPgPool();
-  const locked = await pool.query(
-    `SELECT id, current_stock AS "currentStock", reserved_qty AS "reservedQty"
-     FROM materials
-     WHERE id = $1
-     FOR NO KEY UPDATE`,
-    [materialId],
-  );
-  const material = locked.rows[0] as { id: string; currentStock: number; reservedQty: number } | undefined;
+  const material = await lockMaterial(materialId);
   if (!material) throw new Error('Material not found');
 
   if (material.reservedQty < quantity) {
@@ -176,15 +160,7 @@ export async function adjustReservation(
 ): Promise<ReservationResult> {
   if (newReserved < 0) throw new Error('reserved_qty cannot be negative');
 
-  const pool = getPgPool();
-  const locked = await pool.query(
-    `SELECT id, current_stock AS "currentStock", reserved_qty AS "reservedQty"
-     FROM materials
-     WHERE id = $1
-     FOR NO KEY UPDATE`,
-    [materialId],
-  );
-  const material = locked.rows[0] as { id: string; currentStock: number; reservedQty: number } | undefined;
+  const material = await lockMaterial(materialId);
   if (!material) throw new Error('Material not found');
 
   // Sanity: can't reserve more than on-hand.

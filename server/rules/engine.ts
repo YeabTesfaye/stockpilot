@@ -6,17 +6,12 @@ import { createNotification } from '../notifications/createNotification';
  * system and fires notifications when rules are triggered.
  *
  * Rules evaluated:
- *   1. LOW_STOCK — material available stock is at or below minStock.
- *   2. OUT_OF_STOCK — material has zero available stock.
- *   3. SHORTAGE — a sales order has material shortages (from BOM explosion).
- *   4. REORDER_POINT — material is approaching its reorder point (within 20%
- *      of minStock).
+ *   1. LOW_STOCK: available stock is at or below minStock.
+ *   2. OUT_OF_STOCK: nothing on hand and nothing available.
+ *   3. REORDER_POINT: available stock is within 20% above minStock.
  *
- * Each rule fires a notification to all users in the tenant with the
- * appropriate role (see permissions for who gets notified).
- *
- * This is designed to be called from a background job or on-demand after
- * state changes (sales order created, stock adjusted, etc.).
+ * The notification goes to the user whose stock change queued the job. The
+ * worker runs this after every stock change (see jobs/processJob.ts).
  */
 export type RuleResult = {
   rule: string;
@@ -86,7 +81,18 @@ export async function evaluateAndNotify(tenantId: string, actorUserId: string, a
   const results = await evaluateRules(tenantId);
   const triggered = results.filter(r => r.triggered);
 
+  // Do not repeat an alert that this user has not read yet.
+  const unread = await db.orm.public.Notification
+    .select('type', 'resourceId')
+    .where((n) => n.userId.eq(actorUserId))
+    .where((n) => n.read.eq(false))
+    .all();
+  const seen = new Set(unread.map((n) => `${n.type}:${n.resourceId}`));
+  let created = 0;
+
   for (const rule of triggered) {
+    if (seen.has(`${rule.rule.toLowerCase()}:${rule.affectedResourceId ?? null}`)) continue;
+    created++;
     await createNotification({
       tenantId,
       userId: actorUserId,
@@ -101,5 +107,5 @@ export async function evaluateAndNotify(tenantId: string, actorUserId: string, a
     });
   }
 
-  return { evaluated: results.length, triggered: triggered.length };
+  return { triggered: triggered.length, created };
 }

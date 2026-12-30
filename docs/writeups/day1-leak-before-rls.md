@@ -1,15 +1,20 @@
-# Day 1 — Break task: cross-tenant data is visible (before RLS)
+# Day 1, break task: cross-tenant data is visible (before RLS)
+
+> **Corrected on 30 December 2026.** This document said that the `stockpilot` role was
+> not a superuser. It is one, so it skips row-level security, and rerunning these
+> queries with it proves nothing about isolation. The real before and after was measured
+> with the restricted `app` role.
+> See [SECURITY_REVIEW.md](../SECURITY_REVIEW.md).
 
 **Goal:** prove that with tenancy modeled but **no row-level security** yet, acting as
 one tenant's user you can read another tenant's rows. This is the "before" half of
-the Day 2 comparison — the identical queries get re-run after RLS and must return
+the Day 2 comparison, the identical queries get re-run after RLS and must return
 nothing.
 
-**Setup:** seed state (2 tenants, 5 users, 6 memberships). The app DB role is the
-plain `stockpilot` role (no `BYPASSRLS`, not a superuser) — the same role the
-application will use on Day 2.
+**Setup:** seed state (2 tenants, 5 users, 6 memberships). The queries ran as
+`stockpilot`, the superuser that the Postgres container creates.
 
-## Query 1 — Naive membership listing, no tenant filter
+## Query 1: Naive membership listing, no tenant filter
 
 ```sql
 SELECT m.id, u.email, t.name AS tenant, m.role
@@ -19,7 +24,7 @@ JOIN tenants t ON t.id = m.tenant_id
 ORDER BY t.name, u.email;
 ```
 
-Result — **all 6 memberships across both tenants**:
+Result, **all 6 memberships across both tenants**:
 
 ```
                   id                  |        email        |       tenant       |      role
@@ -33,7 +38,7 @@ Result — **all 6 memberships across both tenants**:
 (6 rows)
 ```
 
-## Query 2 — "Tenant A" user lists every tenant's users
+## Query 2: "Tenant A" user lists every tenant's users
 
 Acting as Ada (Acme) with no filter, the full user table is readable:
 
@@ -56,13 +61,13 @@ SELECT email FROM users ORDER BY email;
 
 Nothing in the schema, the DB role, or the query path constrains reads to the
 actor's tenant. Beta Plastics' users (alan@, katherine@) are fully visible to an
-Acme user. Every query today is "the whole table"; on Day 2, with
-`current_setting('app.current_tenant_id')`-based policies, both queries above must
-return **0 rows** unless run inside a session that has set the tenant.
+Acme user. With working policies the first query returns only the current company's
+memberships, and 0 rows when no company is set. The second still lists every user:
+`users` is a shared table without row-level security, which is one of the remaining
+limits in the security review.
 
-## How to re-run on Day 2
+## How to test it now
 
 ```bash
-docker exec stockpilot-postgres psql -U stockpilot -d stockpilot \
-  -c "SELECT m.id, u.email, t.name AS tenant, m.role FROM memberships m JOIN users u ON u.id = m.user_id JOIN tenants t ON t.id = m.tenant_id ORDER BY t.name, u.email;"
+pnpm run test:isolation
 ```
