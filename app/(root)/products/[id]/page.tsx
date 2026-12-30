@@ -145,7 +145,7 @@ export default function ProductDetailPage() {
           </div>
           <p className="text-muted-foreground text-sm mt-1">
             <code className="font-mono">{product.sku}</code>
-            {product.description ? ` — ${product.description}` : ''}
+            {product.description ? ` - ${product.description}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">

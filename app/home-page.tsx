@@ -24,31 +24,31 @@ const FEATURES = [
     icon: Package,
     title: 'Max buildable units',
     description:
-      'Pick a product and StockPilot walks its bill of materials against on-hand stock to tell you exactly how many you can build — and which material holds you back.',
+      'Pick a product and StockPilot walks its bill of materials against on-hand stock to tell you exactly how many you can build, and which material holds you back.',
   },
   {
     icon: TriangleAlert,
     title: 'Shortage detection',
     description:
-      'Sales orders are exploded into material requirements so shortages surface before they delay a shipment — not after the line has already stopped.',
+      'Sales orders are exploded into material requirements so shortages surface before they delay a shipment, not after the line has already stopped.',
   },
   {
     icon: ShoppingCart,
     title: 'Purchase recommendations',
     description:
-      'Automated buy suggestions with supplier ranking tell your purchasing team what to order, how much, and from whom — no spreadsheet archaeology.',
+      'Automated buy suggestions with supplier ranking tell your purchasing team what to order, how much, and from whom.',
   },
   {
     icon: CalendarClock,
-    title: 'Reorder points & run-out dates',
+    title: 'Reorder points & demand forecast',
     description:
-      'Lead-time demand plus safety stock sets the right buffer, and you see when a material runs out while there is still time to reorder.',
+      'Lead-time demand plus safety stock sets the reorder point, and a 7-day moving average shows how fast each material is being used.',
   },
   {
     icon: FileClock,
     title: 'Immutable stock ledger',
     description:
-      'Every receipt, issue, and adjustment is recorded on an append-only ledger with concurrency-safe reservations, so two people can never silently disagree.',
+      'Every stock movement is recorded on a ledger the app can add to but not rewrite, and reservations are safe when two people act at once.',
   },
   {
     icon: ShieldCheck,
@@ -64,36 +64,36 @@ const STEPS = [
   {
     num: '1',
     title: 'Model your products',
-    desc: 'Record products, materials, single-level bills of materials, warehouses, and suppliers — structured the way manufacturing actually works.',
+    desc: 'Record products, materials, single-level bills of materials, warehouses, and suppliers.',
   },
   {
     num: '2',
     title: 'Run the day as usual',
-    desc: 'Log sales orders, receipts, and stock movements. StockPilot keeps an immutable ledger of every change, from every member of the team.',
+    desc: 'Log sales orders, receipts, and stock movements. StockPilot keeps a ledger of every stock change and who made it.',
   },
   {
     num: '3',
     title: 'Get the plan',
-    desc: 'Max buildable units, shortage flags, buy lists with ranked suppliers, and reorder dates — recalculated as the day happens, fully explainable.',
+    desc: 'Max buildable units, shortage flags, buy lists with ranked suppliers, and reorder points, calculated from the current stock.',
   },
 ];
 
 const FAQ = [
   {
     q: 'Is this another AI black box?',
-    a: 'No. The core engine is fully deterministic — there is no LLM between your data and your answer. Every recommendation (max buildable, shortage, purchase order) can be traced back to the stock and BOM numbers that produced it.',
+    a: 'No. The core engine is plain arithmetic, with no LLM between your data and your answer. Every result (max buildable, shortage, purchase recommendation) can be traced back to the stock and BOM numbers that produced it.',
   },
   {
     q: 'What happens when two people touch the same stock at the same time?',
-    a: 'Stock changes go through an immutable movement ledger, and reservations take row-level locks scoped to a single material and warehouse. Concurrent updates can\u2019t silently overwrite each other, so your counts stay trustworthy.',
+    a: 'Stock changes and reservations lock the material row first, so the second request waits, then sees the new number. If there is not enough left, it is refused.',
   },
   {
     q: 'How is tenant data isolated?',
-    a: 'Each company is a tenant. Isolation is enforced at the database layer with PostgreSQL row-level security \u2014 not just in application code \u2014 and every mutation is permission-checked through roles (Owner, Production Manager, Purchasing, Warehouse Staff, Viewer) and written to an append-only audit log.',
+    a: 'Each company is a tenant. Isolation is enforced at the database layer with PostgreSQL row-level security, not just in application code. Changes are also checked against the role of the user (Owner, Production Manager, Purchasing, Warehouse Staff, Viewer), and stock changes are written to an audit log.',
   },
   {
-    q: 'How do we get started?',
-    a: 'Sign up and StockPilot provisions your company with you as its owner. Invite your team, then start modeling products and materials \u2014 you can begin with one product and one warehouse, no big-bang migration required.',
+    q: 'Is this a real product?',
+    a: 'No. It is a personal demo project, and the companies in it are made up. You can sign up to create an empty company, or log in with a demo account from the README. Please do not enter real business data.',
   },
 ];
 
@@ -165,8 +165,8 @@ export function HomePage() {
 
           <p className="text-secondary-foreground mx-auto mt-6 max-w-2xl text-lg leading-relaxed">
             StockPilot turns your products, materials, and bills of materials into an explainable
-            production plan — max buildable units, shortage warnings, purchase recommendations, and
-            run-out dates. No spreadsheets. No guesswork. No black box.
+            production plan: max buildable units, shortage warnings, purchase recommendations, and
+            reorder points. No spreadsheets. No guesswork. No black box.
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -174,7 +174,7 @@ export function HomePage() {
               href="/signup"
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:bg-emerald-600 hover:shadow-xl active:scale-[0.98]"
             >
-              Start free
+              Try the demo
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -186,7 +186,7 @@ export function HomePage() {
           </div>
 
           <div className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {['No credit card required', 'Deterministic & explainable', 'Tenant-isolated & role-based'].map((t) => (
+            {['Personal demo project', 'Deterministic & explainable', 'Tenant-isolated & role-based'].map((t) => (
               <div key={t} className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                 {t}
@@ -217,7 +217,7 @@ export function HomePage() {
           <div className="mb-14 text-center">
             <h2 className="text-3xl font-bold sm:text-4xl">Everything you need to plan production</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-              StockPilot models the manufacturing domain directly — and answers your questions
+              StockPilot models the manufacturing domain directly and answers your questions
               with calculations you can follow, not a black box.
             </p>
           </div>
@@ -243,9 +243,9 @@ export function HomePage() {
       <section id="how-it-works" className="border-t bg-muted/30 py-20 sm:py-28">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <div className="mb-14 text-center">
-            <h2 className="text-3xl font-bold sm:text-4xl">Up and running this week</h2>
+            <h2 className="text-3xl font-bold sm:text-4xl">How it works</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-              Start with one product and one warehouse. No big-bang migration required.
+              Start with one product and one warehouse.
             </p>
           </div>
 
@@ -306,7 +306,7 @@ export function HomePage() {
               href="/signup"
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:bg-emerald-600"
             >
-              Start free today
+              Create a demo company
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -326,7 +326,7 @@ export function HomePage() {
             <a href="#faq">FAQ</a>
           </div>
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} StockPilot. All rights reserved.
+            &copy; {new Date().getFullYear()} StockPilot. Personal demo project, MIT License.
           </p>
         </div>
       </footer>

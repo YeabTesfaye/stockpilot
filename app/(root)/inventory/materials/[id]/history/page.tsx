@@ -135,7 +135,7 @@ export default function MaterialHistoryPage() {
       header: 'Warehouse',
       cell: (row) => (
         <span className="text-sm text-muted-foreground">
-          {row.warehouseName ?? '—'}
+          {row.warehouseName ?? '-'}
         </span>
       ),
     },
@@ -144,7 +144,7 @@ export default function MaterialHistoryPage() {
       header: 'Reference',
       cell: (row) => (
         <span className="text-sm text-muted-foreground">
-          {row.reference ?? '—'}
+          {row.reference ?? '-'}
         </span>
       ),
     },
@@ -169,7 +169,7 @@ export default function MaterialHistoryPage() {
           </div>
           <p className="text-muted-foreground text-sm mt-1">
             <code className="font-mono">{materialSku}</code>
-            {' — '}{materialName}
+            {' - '}{materialName}
           </p>
         </div>
       </div>

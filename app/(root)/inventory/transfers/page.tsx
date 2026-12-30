@@ -75,7 +75,7 @@ export default function TransfersPage() {
 
   const materialOptions = materials.map(m => ({
     value: m.id,
-    label: `${m.sku} — ${m.name}`,
+    label: `${m.sku} - ${m.name}`,
   }));
 
   const fromWhOptions = fromWhs.map(w => ({

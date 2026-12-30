@@ -12,13 +12,13 @@ const HIGHLIGHTS = [
     icon: Package,
     title: 'Max buildable units',
     description:
-      'Every product is exploded through its bill of materials against live stock — you see exactly how many you can ship and what holds you back.',
+      'Every product is exploded through its bill of materials against live stock, so you see exactly how many you can build and what holds you back.',
   },
   {
     icon: TriangleAlert,
     title: 'Shortage detection',
     description:
-      'Sales orders become material requirements instantly, so shortages surface while you can still act — not after the line has stopped.',
+      'Sales orders become material requirements instantly, so shortages surface while you can still act, not after the line has stopped.',
   },
   {
     icon: ShoppingCart,
@@ -30,7 +30,7 @@ const HIGHLIGHTS = [
     icon: ShieldCheck,
     title: 'Tenant-safe & role-based',
     description:
-      'Postgres row-level security isolates every company; roles, argon2 auth, and a full audit log guard every action.',
+      'Postgres row-level security isolates every company; roles, argon2 auth, and an audit log of stock changes add to that.',
   },
 ];
 
@@ -93,15 +93,15 @@ export function AuthAbout() {
           <div className="mt-10 space-y-4">
             <Reveal delay={100}>
               <h2 className="text-3xl leading-[1.15] font-extrabold tracking-tight xl:text-4xl">
-                Know what you can build —{' '}
+                Know what you can build{' '}
                 <span className="text-emerald-300">before the line stops.</span>
               </h2>
             </Reveal>
             <Reveal delay={180}>
               <p className="max-w-md text-base leading-relaxed text-emerald-100/80">
                 StockPilot turns products, materials, and bills of materials into
-                an explainable plan — max buildable units, shortage warnings,
-                purchase recommendations, and run-out dates. No spreadsheets, no
+                an explainable plan: max buildable units, shortage warnings,
+                purchase recommendations, and reorder points. No spreadsheets, no
                 guesswork.
               </p>
             </Reveal>

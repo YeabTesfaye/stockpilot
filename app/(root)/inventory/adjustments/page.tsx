@@ -63,7 +63,7 @@ export default function AdjustmentsPage() {
 
   const materialOptions = materials.map(m => ({
     value: m.id,
-    label: `${m.sku} — ${m.name}`,
+    label: `${m.sku} - ${m.name}`,
   }));
 
   const reasonOptions = REASONS.map(r => ({

@@ -113,7 +113,7 @@ export default function PurchaseRecommendationsPage() {
                 <div>
                   <CardTitle className="text-base flex items-center gap-2">
                     <code className="text-sm font-mono">{rec.materialSku}</code>
-                    <span className="text-muted-foreground">— {rec.materialName}</span>
+                    <span className="text-muted-foreground">- {rec.materialName}</span>
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-0.5">{rec.reason}</p>
                 </div>

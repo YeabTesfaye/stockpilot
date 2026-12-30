@@ -88,12 +88,12 @@ export default function WarehousesPage() {
     {
       accessor: 'code',
       header: 'Code',
-      cell: (row) => row.code ? <code className="text-sm font-mono">{row.code}</code> : <span className="text-sm text-muted-foreground">—</span>,
+      cell: (row) => row.code ? <code className="text-sm font-mono">{row.code}</code> : <span className="text-sm text-muted-foreground">-</span>,
     },
     {
       accessor: 'address',
       header: 'Address',
-      cell: (row) => row.address ? <span className="text-sm text-muted-foreground">{row.address}</span> : <span className="text-sm text-muted-foreground">—</span>,
+      cell: (row) => row.address ? <span className="text-sm text-muted-foreground">{row.address}</span> : <span className="text-sm text-muted-foreground">-</span>,
     },
   ];
 

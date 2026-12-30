@@ -190,7 +190,7 @@ export default function SalesOrdersPage() {
             <SelectComponent
               options={products.map(p => ({
                 value: p.id,
-                label: `${p.sku} — ${p.name}`,
+                label: `${p.sku} - ${p.name}`,
               }))}
               value={form.productId}
               onValueChange={(v) => setForm(f => ({ ...f, productId: v, quantity: '' }))}

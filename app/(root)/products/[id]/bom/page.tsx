@@ -212,7 +212,7 @@ export default function BomEditorPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
-        title={`BOM — ${bomData ? `v${bomData.versions[0]?.version ?? '?'}` : 'Editing'}`}
+        title={`BOM - ${bomData ? `v${bomData.versions[0]?.version ?? '?'}` : 'Editing'}`}
         description={
           currentVersion !== null
             ? `Product BOM editor. Current version: v${currentVersion}. Changes create a new version.`
@@ -285,7 +285,7 @@ export default function BomEditorPage() {
               >
                 <div>
                   <code className="text-sm font-mono">{item.materialSku}</code>
-                  <span className="text-xs text-muted-foreground ml-2"> — {item.materialName}</span>
+                  <span className="text-xs text-muted-foreground ml-2"> - {item.materialName}</span>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-muted-foreground">
@@ -335,14 +335,14 @@ export default function BomEditorPage() {
                   <SelectComponent
                     options={materials.map((m) => ({
                       value: m.id,
-                      label: `${m.sku} — ${m.name}`,
+                      label: `${m.sku} - ${m.name}`,
                     }))}
                     value={row.materialId}
                     onValueChange={(v) => updateNewRow(index, 'materialId', v)}
                     placeholder="Select material..."
                     displayValue={(v) => {
                       const m = materials.find((x) => x.id === v);
-                      return m ? `${m.sku} — ${m.name}` : undefined;
+                      return m ? `${m.sku} - ${m.name}` : undefined;
                     }}
                   />
                 </div>

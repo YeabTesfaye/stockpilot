@@ -35,7 +35,7 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle>Sign in to StockPilot</CardTitle>
           <CardDescription>
-            Welcome back — inventory intelligence for your shop floor.
+            Welcome back. Inventory intelligence for your shop floor.
           </CardDescription>
         </CardHeader>
         <CardContent>

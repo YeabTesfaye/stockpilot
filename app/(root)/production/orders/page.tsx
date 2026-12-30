@@ -115,7 +115,7 @@ export default function ProductionOrdersPage() {
 
   const productOptions = products.map((p) => ({
     value: p.id,
-    label: `${p.sku} — ${p.name}`,
+    label: `${p.sku} - ${p.name}`,
   }));
 
   const columns = [
@@ -162,7 +162,7 @@ export default function ProductionOrdersPage() {
         <span className="text-sm text-muted-foreground">
           {row.scheduledDate
             ? new Date(row.scheduledDate).toLocaleDateString()
-            : '—'}
+            : '-'}
         </span>
       ),
     },
@@ -259,13 +259,13 @@ export default function ProductionOrdersPage() {
               placeholder="Select a product"
               displayValue={(v) => {
                 const p = products.find((x) => x.id === v);
-                return p ? `${p.sku} — ${p.name}` : undefined;
+                return p ? `${p.sku} - ${p.name}` : undefined;
               }
             }
             />
             {form.productId && (
               <p className="text-xs text-muted-foreground mt-1">
-                Selected: {products.find((p) => p.id === form.productId)?.sku} —{' '}
+                Selected: {products.find((p) => p.id === form.productId)?.sku} -{' '}
                 {products.find((p) => p.id === form.productId)?.name}
               </p>
             )}

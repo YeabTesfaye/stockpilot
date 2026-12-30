@@ -45,7 +45,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       router.push('/');
       router.refresh();
     } catch {
-      setError('Network error — is the server running?');
+      setError('Network error. Is the server running?');
     } finally {
       setPending(false);
     }

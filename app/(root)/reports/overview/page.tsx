@@ -264,7 +264,7 @@ export default function ReportsOverviewPage() {
                   <div>
                     <code className="text-sm font-mono">{m.sku}</code>
                     <span className="text-xs text-muted-foreground ml-2">
-                      — {m.name}
+                      - {m.name}
                     </span>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       {m.available} {m.unit} available · reorder point {m.minStock}
@@ -306,7 +306,7 @@ export default function ReportsOverviewPage() {
                     <div>
                       <code className="text-sm font-mono">{f.materialSku}</code>
                       <span className="text-xs text-muted-foreground ml-2">
-                        — {f.materialName}
+                        - {f.materialName}
                       </span>
                     </div>
                     <StatusBadge
