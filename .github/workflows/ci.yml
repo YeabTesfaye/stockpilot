@@ -1,17 +1,24 @@
 name: CI
 
+# CI needs no secrets. The database is a throwaway Postgres container, and the
+# app role gets a random password that exists only for the length of the job.
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  typecheck:
+  static:
+    name: typecheck, lint, unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,23 +31,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma contract emit
-      - run: pnpm exec tsc --noEmit
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+      - name: The generated contract is committed
+        run: git diff --exit-code
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm run test:unit
 
   test:
+    name: isolation, concurrency and API tests as the app role
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -66,10 +64,9 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://stockpilot:stockpilot@localhost:5432/stockpilot?schema=public
+      ADMIN_DATABASE_URL: postgresql://stockpilot:stockpilot@localhost:5432/stockpilot
       REDIS_URL: redis://localhost:6379
-      NODE_ENV: test
-      LOG_LEVEL: error
+      TEST_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
@@ -80,56 +77,65 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec prisma contract emit
-      - name: Wait for Postgres
+      - name: Create the app role with a random password
         run: |
-          for i in $(seq 1 30); do
-            pg_isready -h localhost -p 5432 -U stockpilot && break
-            sleep 1
-          done
-      - name: Apply schema migration
-        run: pnpm prisma db migrate
-      - name: Seed the database
-        run: pnpm exec tsx prisma/seed.ts
-      - name: Run unit + integration tests
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          APP_DB_PASSWORD="$password" pnpm run db:app-role --no-env
+          echo "DATABASE_URL=postgresql://app:$password@localhost:5432/stockpilot" >> "$GITHUB_ENV"
+      - name: Migrate twice (the second run must change nothing)
+        run: pnpm run db:migrate && pnpm run db:migrate
+      - run: pnpm run db:seed
+      - run: pnpm run build
+      - run: pnpm run test:isolation
+      - run: pnpm run test:concurrency
+      - name: Start the web app and the worker
         run: |
-          pnpm exec tsx tests/unit/reorder-point.test.ts
-          pnpm exec tsx tests/unit/max-buildable.test.ts
-      - name: Run concurrency race test (10 iterations)
-        run: pnpm exec tsx tests/concurrency/stock-race.test.ts
-      - name: Run smoke test against the dev server
+          pnpm start > web.log 2>&1 &
+          pnpm run worker > worker.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$TEST_BASE_URL/api/ready" && exit 0; sleep 1; done
+          cat web.log; exit 1
+      - run: pnpm run test:api
+      - name: Save the isolation results
+        if: always()
         run: |
-          pnpm dev &
-          DEV_PID=$!
-          sleep 8
-          pnpm exec tsx tests/integration/smoke-overview.test.ts
-          kill $DEV_PID || true
-
-  build:
-    runs-on: ubuntu-latest
-    needs: [typecheck, lint, test]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
+          mkdir -p evidence
+          pnpm exec tsx tests/isolation/probe.ts > evidence/1-sql-ci.txt 2>&1
+          pnpm exec tsx tests/isolation/probe.ts --policies-only > evidence/2-sql-policies-alone-ci.txt 2>&1
+          pnpm exec tsx tests/isolation/api-probe.ts > evidence/3-api-ci.txt 2>&1
+          PROBE_PARALLEL=45 pnpm exec tsx tests/isolation/api-probe.ts > evidence/4-api-45-parallel-ci.txt 2>&1
+          pnpm run test:isolation > evidence/5-isolation-tests-ci.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec prisma contract emit
-      - run: pnpm build:app
+          name: isolation-evidence
+          path: evidence
+      - name: Server logs
+        if: failure()
+        run: tail -n 100 web.log worker.log
 
   docker:
+    name: Docker image
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [static, test]
     steps:
       - uses: actions/checkout@v4
-      - name: Build Docker image
-        run: docker build -t stockpilot:${{ github.sha }} -f Dockerfile .
-      - name: Image is runnable (smoke)
+      - run: docker build -t stockpilot:ci .
+      - name: Migrate, seed and serve from the image
         run: |
-          docker run --rm -p 3000:3000 -e DATABASE_URL=postgresql://stockpilot:stockpilot@host.docker.internal:5432/stockpilot?schema=public stockpilot:${{ github.sha }} &
-          sleep 10
-          curl -fsS http://localhost:3000/api/health || exit 1
+          docker compose up -d --wait
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          export ADMIN_DATABASE_URL=postgresql://stockpilot:stockpilot@localhost:5432/stockpilot
+          export DATABASE_URL="postgresql://app:$password@localhost:5432/stockpilot"
+          export REDIS_URL=redis://localhost:6379 APP_DB_PASSWORD="$password"
+          admin="docker run --rm --network host -e ADMIN_DATABASE_URL -e APP_DB_PASSWORD stockpilot:ci node --import tsx"
+          $admin scripts/setup-app-role.ts --no-env
+          $admin scripts/migrate.ts
+          $admin prisma/seed.ts
+          docker run -d --name web --network host -e DATABASE_URL -e REDIS_URL stockpilot:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/api/ready && break; sleep 1; done
+          curl -fsS http://localhost:3000/api/health
+          curl -fsS -H 'content-type: application/json' -d '{"email":"ada@acme.test","password":"stockpilot-seed"}' http://localhost:3000/api/auth/login > /dev/null
+      - if: failure()
+        run: docker logs web
