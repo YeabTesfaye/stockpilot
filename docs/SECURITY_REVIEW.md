@@ -128,4 +128,9 @@ the worker running.
   company. The only job the app queues checks that the user belongs to the company.
   The other three job types do not, and nothing queues them today.
 - **Not covered:** login rate limiting, password reset, two-factor login,
-  dependency audit, and denial of service.
+  and denial of service.
+- **Some developer tool packages have known vulnerabilities.** On 2026-12-30
+  `pnpm audit --prod` listed 147 problems, 5 of them critical, including three in
+  Next.js. After the updates it lists 38, none critical. All 38 are in packages
+  that only the Prisma command line tool brings in, mostly `tar`. The web app does
+  not load them, but they are in the Docker image, which also runs migrations.

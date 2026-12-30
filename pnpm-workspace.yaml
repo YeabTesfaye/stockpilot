@@ -5,3 +5,24 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   workerd: false
+# Security fixes for packages that arrive through the Prisma CLI, argon2 and
+# Next.js. Remove an entry once the parent package asks for a fixed version.
+overrides:
+  hono@4: ^4.13.26
+  '@hono/node-server@1': ^1.19.18
+  lodash@4: ^4.17.24
+  valibot@1: ^1.4.2
+  undici@7: ^7.30.1
+  brace-expansion@5: ^5.0.11
+  source-map-js@1: ^1.2.2
+  sharp@0.35: ^0.35.5
+  vite@8: ^8.2.5
+  '@vitest/mocker@4': ^4.1.12
+  vitest@4: ^4.1.12
+  fast-xml-parser@5: ^5.12.1
+  cross-spawn@7: ^7.1.1
+  ws@8: ^8.23.0
+  tar@7: ^7.5.24
+  semver@7: ^7.8.6
+  semver@6: ^6.3.2
+  es-toolkit@1: ^1.53.1
