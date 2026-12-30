@@ -1,0 +1,151 @@
+$ node --import tsx --test tests/isolation/catalog.test.ts tests/isolation/sql.test.ts tests/isolation/tenant-context.test.ts tests/isolation/session.test.ts
+TAP version 13
+# Subtest: the app connects as the restricted role
+ok 1 - the app connects as the restricted role
+  ---
+  duration_ms: 47.780231
+  type: 'test'
+  ...
+# tenant tables checked: 18; global tables allowed: users, sessions
+# Subtest: every tenant table has forced RLS and a full policy, and app has no extra rights
+ok 2 - every tenant table has forced RLS and a full policy, and app has no extra rights
+  ---
+  duration_ms: 53.712551
+  type: 'test'
+  ...
+# Subtest: the probes cover every tenant table
+ok 3 - the probes cover every tenant table
+  ---
+  duration_ms: 20.455924
+  type: 'test'
+  ...
+# Subtest: the catalog check notices a new table without protection
+ok 4 - the catalog check notices a new table without protection
+  ---
+  duration_ms: 81.394838
+  type: 'test'
+  ...
+# Subtest: the catalog check notices RLS that is not forced
+ok 5 - the catalog check notices RLS that is not forced
+  ---
+  duration_ms: 42.895123
+  type: 'test'
+  ...
+# Subtest: the catalog check notices RLS that is switched off
+ok 6 - the catalog check notices RLS that is switched off
+  ---
+  duration_ms: 36.246662
+  type: 'test'
+  ...
+# Subtest: the catalog check notices a missing policy
+ok 7 - the catalog check notices a missing policy
+  ---
+  duration_ms: 27.807197
+  type: 'test'
+  ...
+# Subtest: the catalog check notices an extra policy that opens a table
+ok 8 - the catalog check notices an extra policy that opens a table
+  ---
+  duration_ms: 34.026739
+  type: 'test'
+  ...
+# Subtest: the catalog check notices an extra grant
+ok 9 - the catalog check notices an extra grant
+  ---
+  duration_ms: 21.547643
+  type: 'test'
+  ...
+# Subtest: the catalog check notices another SECURITY DEFINER function
+ok 10 - the catalog check notices another SECURITY DEFINER function
+  ---
+  duration_ms: 23.40299
+  type: 'test'
+  ...
+# Subtest: the policies hold on their own, even if app had every table right
+ok 11 - the policies hold on their own, even if app had every table right
+  ---
+  duration_ms: 318.565063
+  type: 'test'
+  ...
+# Subtest: password hashes verify only the right password
+ok 12 - password hashes verify only the right password
+  ---
+  duration_ms: 328.66799
+  type: 'test'
+  ...
+# Subtest: a session resolves to its user and membership until it is revoked
+ok 13 - a session resolves to its user and membership until it is revoked
+  ---
+  duration_ms: 37.676897
+  type: 'test'
+  ...
+# Subtest: revoke-all ends every session of that user and nobody else's
+ok 14 - revoke-all ends every session of that user and nobody else's
+  ---
+  duration_ms: 18.571117
+  type: 'test'
+  ...
+# 0 of 117 attempts got through.
+# Subtest: no read, insert, update or delete crosses tenants in any table
+ok 15 - no read, insert, update or delete crosses tenants in any table
+  ---
+  duration_ms: 330.566612
+  type: 'test'
+  ...
+# Subtest: every query in withTenant uses one transaction, raw queries included
+ok 16 - every query in withTenant uses one transaction, raw queries included
+  ---
+  duration_ms: 89.263462
+  type: 'test'
+  ...
+# Subtest: parallel requests from two tenants never mix
+ok 17 - parallel requests from two tenants never mix
+  ---
+  duration_ms: 554.408843
+  type: 'test'
+  ...
+# Subtest: no tenant means no rows, in every tenant table
+ok 18 - no tenant means no rows, in every tenant table
+  ---
+  duration_ms: 42.788717
+  type: 'test'
+  ...
+# Subtest: a reused connection does not remember the last tenant
+ok 19 - a reused connection does not remember the last tenant
+  ---
+  duration_ms: 9.188297
+  type: 'test'
+  ...
+# Subtest: an error or an error response rolls everything back
+ok 20 - an error or an error response rolls everything back
+  ---
+  duration_ms: 10.116299
+  type: 'test'
+  ...
+# Subtest: a transaction cannot switch tenants, and a late query fails closed
+ok 21 - a transaction cannot switch tenants, and a late query fails closed
+  ---
+  duration_ms: 303.877369
+  type: 'test'
+  ...
+# Subtest: row locks refuse to run without a tenant transaction
+ok 22 - row locks refuse to run without a tenant transaction
+  ---
+  duration_ms: 0.343899
+  type: 'test'
+  ...
+# Subtest: the worker works for one tenant only, and only for its members
+ok 23 - the worker works for one tenant only, and only for its members
+  ---
+  duration_ms: 25.051095
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31562.42469
