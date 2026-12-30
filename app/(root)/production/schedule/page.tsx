@@ -101,7 +101,7 @@ export default function ProductionSchedulePage() {
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader
         title="Production schedule"
-        description="Greedy earliest-due-date-first schedule across available machines. Color-coded by status — green for completed, amber for in-progress, gray for scheduled."
+        description="Earliest due date first, across the available machines. Colors show the status: green for completed, amber for in-progress, gray for scheduled."
         actions={
           <Button onClick={fetchSchedule}>
             <Factory className="mr-2 h-4 w-4" />

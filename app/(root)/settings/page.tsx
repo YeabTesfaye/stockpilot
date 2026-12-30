@@ -139,13 +139,13 @@ export default function SettingsPage() {
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Name
             </div>
-            <div className="text-sm font-medium">{session?.user.name ?? '—'}</div>
+            <div className="text-sm font-medium">{session?.user.name ?? '-'}</div>
           </div>
           <div>
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Email
             </div>
-            <div className="text-sm font-medium">{session?.user.email ?? '—'}</div>
+            <div className="text-sm font-medium">{session?.user.email ?? '-'}</div>
           </div>
           <div>
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -153,7 +153,7 @@ export default function SettingsPage() {
             </div>
             <div className="text-sm font-medium flex items-center gap-2">
               <Building className="h-4 w-4 text-muted-foreground" />
-              {primaryMembership?.tenant.name ?? '—'}
+              {primaryMembership?.tenant.name ?? '-'}
             </div>
           </div>
           <div>

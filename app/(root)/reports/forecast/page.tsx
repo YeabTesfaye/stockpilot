@@ -47,7 +47,7 @@ export default function ForecastPage() {
         setMaterialOptions(
           data.map((m: { id: string; sku: string; name: string }) => ({
             value: m.id,
-            label: `${m.sku} — ${m.name}`,
+            label: `${m.sku} - ${m.name}`,
           })),
         );
       }
@@ -119,7 +119,7 @@ export default function ForecastPage() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
                     <code className="text-sm font-mono">{fc.materialSku}</code>
-                    <span className="text-muted-foreground">— {fc.materialName}</span>
+                    <span className="text-muted-foreground">- {fc.materialName}</span>
                   </CardTitle>
                   <StatusBadge
                     variant={fc.source === 'none' ? 'neutral' : fc.averageDailyDemand > 0 ? 'healthy' : 'neutral'}
@@ -133,7 +133,7 @@ export default function ForecastPage() {
                     ? `Based on ${fc.historicalDays} days of movement history`
                     : fc.source === 'bom_demand'
                       ? `Estimated from ${fc.historicalDays} days of sales-order demand`
-                      : 'No demand history — material is idle'}
+                      : 'No demand history, material is idle'}
                   {' | '}Generated {new Date(fc.generatedAt).toLocaleTimeString()}
                 </p>
               </CardHeader>

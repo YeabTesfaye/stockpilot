@@ -133,7 +133,7 @@ export default function ReservePage() {
                 />
                 {available <= 0 && (
                   <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                    Nothing available to reserve — adjust stock first.
+                    Nothing available to reserve. Adjust stock first.
                   </p>
                 )}
               </div>

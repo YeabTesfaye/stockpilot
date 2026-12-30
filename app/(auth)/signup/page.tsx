@@ -33,7 +33,7 @@ export default function SignupPage() {
         <CardHeader>
           <CardTitle>Create your account</CardTitle>
           <CardDescription>
-            Signup provisions your first company — you start as its owner.
+            Signing up creates your company, with you as its owner.
           </CardDescription>
         </CardHeader>
         <CardContent>

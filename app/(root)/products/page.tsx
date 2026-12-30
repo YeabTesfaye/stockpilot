@@ -298,7 +298,7 @@ export default function ProductsPage() {
       <Sheet
         open={bomSheetOpen}
         onOpenChange={(open) => { setBomSheetOpen(open); if (!open) setSelectedProduct(null); }}
-        title={selectedProduct ? `BOM — ${selectedProduct.sku}` : 'Bill of materials'}
+        title={selectedProduct ? `BOM - ${selectedProduct.sku}` : 'Bill of materials'}
         description="Add materials that go into this product. Each line lists a material and the quantity needed per unit."
         footer={
           <>
@@ -361,7 +361,7 @@ export default function ProductsPage() {
                     <option value="">Select a material...</option>
                     {materials.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.sku} — {m.name}
+                        {m.sku} - {m.name}
                       </option>
                     ))}
                   </select>

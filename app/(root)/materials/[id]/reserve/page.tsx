@@ -85,7 +85,7 @@ export default function ReservePage() {
         <CardHeader>
           <CardTitle>Reserve units</CardTitle>
           <CardDescription>
-            Enter a quantity to reserve against this material. If you open this page in two tabs and submit both at the same time, only one reservation will succeed — the other will be rejected with an insufficient-stock error. This is the live demo of the Day 12 concurrency test.
+            Enter a quantity to reserve against this material. If you open this page in two tabs and submit both at the same time, only one reservation will succeed. The other will be rejected with an insufficient-stock error.
           </CardDescription>
         </CardHeader>
         <CardContent>

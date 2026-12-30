@@ -143,7 +143,7 @@ export default async function DashboardPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  No orders at risk — everything is on schedule.
+                  No orders at risk. Everything is on schedule.
                 </div>
               ) : (
                 <div className="space-y-3">

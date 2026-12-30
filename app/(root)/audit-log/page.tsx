@@ -159,7 +159,7 @@ export default function AuditLogPage() {
       header: 'Description',
       cell: (entry: AuditEntry) => (
         <span className="text-sm text-muted-foreground">
-          {entry.description ?? '—'}
+          {entry.description ?? '-'}
         </span>
       ),
     },
