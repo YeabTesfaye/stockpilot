@@ -1,0 +1,124 @@
+Direct SQL isolation probe, 2026-12-30T11:11:16.192Z
+Database: Neon, pooled connection
+Connected as: {"current_user":"app","rolsuper":false,"rolbypassrls":false,"tables_owned":0}
+Acting as tenant A. Every attempt targets tenant B's rows.
+
+blocked  tenants               read                        0 row(s)
+blocked  tenants               insert                      new row violates row-level security policy for table "tenants"
+blocked  tenants               update                      permission denied for table tenants
+blocked  tenants               delete                      permission denied for table tenants
+blocked  tenants               read, no tenant             0 row(s)
+blocked  memberships           read                        0 row(s)
+blocked  memberships           insert                      new row violates row-level security policy for table "memberships"
+blocked  memberships           update                      permission denied for table memberships
+blocked  memberships           delete                      permission denied for table memberships
+blocked  memberships           read, no tenant             0 row(s)
+blocked  memberships           move mine to B              permission denied for table memberships
+blocked  materials             read                        0 row(s)
+blocked  materials             insert                      new row violates row-level security policy for table "materials"
+blocked  materials             update                      0 row(s)
+blocked  materials             delete                      0 row(s)
+blocked  materials             read, no tenant             0 row(s)
+blocked  materials             move mine to B              new row violates row-level security policy for table "materials"
+blocked  products              read                        0 row(s)
+blocked  products              insert                      new row violates row-level security policy for table "products"
+blocked  products              update                      0 row(s)
+blocked  products              delete                      0 row(s)
+blocked  products              read, no tenant             0 row(s)
+blocked  products              move mine to B              new row violates row-level security policy for table "products"
+blocked  warehouses            read                        0 row(s)
+blocked  warehouses            insert                      new row violates row-level security policy for table "warehouses"
+blocked  warehouses            update                      0 row(s)
+blocked  warehouses            delete                      0 row(s)
+blocked  warehouses            read, no tenant             0 row(s)
+blocked  warehouses            move mine to B              new row violates row-level security policy for table "warehouses"
+blocked  boms                  read                        0 row(s)
+blocked  boms                  insert                      new row violates row-level security policy for table "boms"
+blocked  boms                  update                      permission denied for table boms
+blocked  boms                  delete                      permission denied for table boms
+blocked  boms                  read, no tenant             0 row(s)
+blocked  boms                  move mine to B              permission denied for table boms
+blocked  bom_items             read                        0 row(s)
+blocked  bom_items             insert                      new row violates row-level security policy for table "bom_items"
+blocked  bom_items             update                      permission denied for table bom_items
+blocked  bom_items             delete                      0 row(s)
+blocked  bom_items             read, no tenant             0 row(s)
+blocked  bom_items             move mine to B              permission denied for table bom_items
+blocked  audit_logs            read                        0 row(s)
+blocked  audit_logs            insert                      new row violates row-level security policy for table "audit_logs"
+blocked  audit_logs            update                      permission denied for table audit_logs
+blocked  audit_logs            delete                      permission denied for table audit_logs
+blocked  audit_logs            read, no tenant             0 row(s)
+blocked  audit_logs            move mine to B              permission denied for table audit_logs
+blocked  stock_movements       read                        0 row(s)
+blocked  stock_movements       insert                      new row violates row-level security policy for table "stock_movements"
+blocked  stock_movements       update                      permission denied for table stock_movements
+blocked  stock_movements       delete                      permission denied for table stock_movements
+blocked  stock_movements       read, no tenant             0 row(s)
+blocked  stock_movements       move mine to B              permission denied for table stock_movements
+blocked  sales_orders          read                        0 row(s)
+blocked  sales_orders          insert                      new row violates row-level security policy for table "sales_orders"
+blocked  sales_orders          update                      permission denied for table sales_orders
+blocked  sales_orders          delete                      0 row(s)
+blocked  sales_orders          read, no tenant             0 row(s)
+blocked  sales_orders          move mine to B              permission denied for table sales_orders
+blocked  sales_order_items     read                        0 row(s)
+blocked  sales_order_items     insert                      new row violates row-level security policy for table "sales_order_items"
+blocked  sales_order_items     update                      permission denied for table sales_order_items
+blocked  sales_order_items     delete                      0 row(s)
+blocked  sales_order_items     read, no tenant             0 row(s)
+blocked  sales_order_items     move mine to B              permission denied for table sales_order_items
+blocked  suppliers             read                        0 row(s)
+blocked  suppliers             insert                      new row violates row-level security policy for table "suppliers"
+blocked  suppliers             update                      0 row(s)
+blocked  suppliers             delete                      0 row(s)
+blocked  suppliers             read, no tenant             0 row(s)
+blocked  suppliers             move mine to B              new row violates row-level security policy for table "suppliers"
+blocked  supplier_materials    read                        0 row(s)
+blocked  supplier_materials    insert                      new row violates row-level security policy for table "supplier_materials"
+blocked  supplier_materials    update                      permission denied for table supplier_materials
+blocked  supplier_materials    delete                      0 row(s)
+blocked  supplier_materials    read, no tenant             0 row(s)
+blocked  supplier_materials    move mine to B              permission denied for table supplier_materials
+blocked  purchase_orders       read                        permission denied for table purchase_orders
+blocked  purchase_orders       insert                      permission denied for table purchase_orders
+blocked  purchase_orders       update                      permission denied for table purchase_orders
+blocked  purchase_orders       delete                      permission denied for table purchase_orders
+blocked  purchase_orders       read, no tenant             permission denied for table purchase_orders
+blocked  purchase_orders       move mine to B              permission denied for table purchase_orders
+blocked  purchase_order_items  read                        permission denied for table purchase_order_items
+blocked  purchase_order_items  insert                      permission denied for table purchase_order_items
+blocked  purchase_order_items  update                      permission denied for table purchase_order_items
+blocked  purchase_order_items  delete                      permission denied for table purchase_order_items
+blocked  purchase_order_items  read, no tenant             permission denied for table purchase_order_items
+blocked  purchase_order_items  move mine to B              permission denied for table purchase_order_items
+blocked  notifications         read                        0 row(s)
+blocked  notifications         insert                      new row violates row-level security policy for table "notifications"
+blocked  notifications         update                      permission denied for table notifications
+blocked  notifications         delete                      permission denied for table notifications
+blocked  notifications         read, no tenant             0 row(s)
+blocked  notifications         move mine to B              permission denied for table notifications
+blocked  machines              read                        0 row(s)
+blocked  machines              insert                      new row violates row-level security policy for table "machines"
+blocked  machines              update                      0 row(s)
+blocked  machines              delete                      0 row(s)
+blocked  machines              read, no tenant             0 row(s)
+blocked  machines              move mine to B              new row violates row-level security policy for table "machines"
+blocked  production_orders     read                        0 row(s)
+blocked  production_orders     insert                      new row violates row-level security policy for table "production_orders"
+blocked  production_orders     update                      0 row(s)
+blocked  production_orders     delete                      0 row(s)
+blocked  production_orders     read, no tenant             0 row(s)
+blocked  production_orders     move mine to B              new row violates row-level security policy for table "production_orders"
+blocked  products              point current_bom_id at B   new row violates row-level security policy for table "products"
+blocked  bom_items             point material_id at B      new row violates row-level security policy for table "bom_items"
+blocked  stock_movements       point material_id at B      new row violates row-level security policy for table "stock_movements"
+blocked  stock_movements       point warehouse_id at B     new row violates row-level security policy for table "stock_movements"
+blocked  sales_order_items     point product_id at B       new row violates row-level security policy for table "sales_order_items"
+blocked  supplier_materials    point material_id at B      new row violates row-level security policy for table "supplier_materials"
+blocked  purchase_orders       point supplier_id at B      permission denied for table purchase_orders
+blocked  purchase_order_items  point material_id at B      permission denied for table purchase_order_items
+blocked  production_orders     point product_id at B       new row violates row-level security policy for table "production_orders"
+blocked  production_orders     point machine_id at B       new row violates row-level security policy for table "production_orders"
+
+0 of 117 attempts got through.
