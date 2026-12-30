@@ -20,7 +20,7 @@ export type RankedSupplier = {
  * AND fast scores highest. A cheap-but-slow supplier (A) and a fast-but-
  * expensive supplier (C) both score lower than a balanced supplier (B).
  *
- * Test case (see docs/writeups/supplier-ranking.md):
+ * Example:
  *   Supplier A: $5/unit, 30-day lead time → score = 1/150 = 0.0067
  *   Supplier B: $8/unit, 7-day lead time   → score = 1/56  = 0.0179  ← WINNER
  *   Supplier C: $30/unit, 2-day lead time  → score = 1/60  = 0.0167

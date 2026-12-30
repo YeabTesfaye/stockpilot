@@ -1,5 +1,6 @@
 import { db } from '../db';
 import { audit } from '../audit/log';
+import { lockMaterial } from './lockMaterial';
 
 // MovementType values matching the Prisma schema enum.
 // Kept in sync with prisma/schema.prisma (MovementType enum).
@@ -60,29 +61,28 @@ export async function recordMovement(input: MovementInput): Promise<{ id: string
     throw new Error('Movement quantity must be non-zero');
   }
 
-  // Verify the material exists and belongs to the tenant (RLS would also catch this).
-  const material = await db.orm.public.Material
-    .select('id', 'currentStock', 'reservedQty')
-    .where((m) => m.id.eq(materialId))
-    .first();
+  // Lock the material first. This also proves that it exists in this tenant:
+  // row-level security hides every other tenant's materials.
+  const material = await lockMaterial(materialId);
   if (!material) throw new Error('Material not found');
 
-  // Optional: prevent negative on-hand stock
-  if (material.currentStock + quantity < 0) {
-    throw new Error(`Insufficient stock: material has ${material.currentStock}, attempted to remove ${Math.abs(quantity)}`);
-  }
-
-  // Idempotency guard (Day 13): if a key is provided and a matching movement
-  // already exists, return it verbatim — never double-count. Check AFTER
-  // we've loaded the material so the returned newStock is accurate.
+  // Idempotency guard (Day 13): the lock above makes this check safe when the
+  // same request arrives twice at once. A replay returns the first movement and
+  // the current stock, and changes nothing.
   if (idempotencyKey) {
     const existing = await db.orm.public.StockMovement
-      .select('id', 'quantity')
+      .select('id')
+      .where((m) => m.materialId.eq(materialId))
       .where((m) => m.referenceId.eq(idempotencyKey))
       .first();
     if (existing) {
-      return { id: existing.id, newStock: material.currentStock + existing.quantity };
+      return { id: existing.id, newStock: material.currentStock };
     }
+  }
+
+  // Prevent negative on-hand stock.
+  if (material.currentStock + quantity < 0) {
+    throw new Error(`Insufficient stock: material has ${material.currentStock}, attempted to remove ${Math.abs(quantity)}`);
   }
 
   // Record the movement row (immutable ledger entry).

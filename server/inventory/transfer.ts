@@ -1,7 +1,8 @@
 import { db } from '../db';
-import { getPgPool } from '../auth/session';
 import { audit } from '../audit/log';
+import { lockMaterial } from './lockMaterial';
 import { recordMovement } from './recordMovement';
+import { requireTenant } from '../tenancy/getCurrentTenant';
 
 /** Result of a successful stock transfer between warehouses. */
 export type TransferResult = {
@@ -52,24 +53,19 @@ export async function transferStock(
   // Fixed lock order: acquire locks in ascending warehouse id order so two
   // concurrent transfers between the same pair of warehouses can't deadlock
   // (each would wait on the other's first lock).
-  const firstId = fromWarehouseId < toWarehouseId ? fromWarehouseId : toWarehouseId;
-  const secondId = fromWarehouseId < toWarehouseId ? toWarehouseId : fromWarehouseId;
+  requireTenant();
+  const names = new Map<string, string>();
+  for (const id of [fromWarehouseId, toWarehouseId].sort()) {
+    const plan = db.raw
+      .sql`SELECT id, name FROM public.warehouses WHERE id = ${id} FOR NO KEY UPDATE`
+      .returnsRow({ id: 'pg/text@1', name: 'pg/text@1' })
+      .build();
+    for (const w of await db.query<{ id: string; name: string }>(plan)) names.set(w.id, w.name);
+  }
+  const fromWh = names.get(fromWarehouseId);
+  const toWh = names.get(toWarehouseId);
 
-  const pool = getPgPool();
-  const [fromWhRow, toWhRow] = await Promise.all([
-    pool.query(
-      `SELECT id, name FROM warehouses WHERE id = $1 FOR NO KEY UPDATE`,
-      [firstId],
-    ),
-    pool.query(
-      `SELECT id, name FROM warehouses WHERE id = $1 FOR NO KEY UPDATE`,
-      [secondId],
-    ),
-  ]);
-  const fromWh = fromWhRow.rows[0] as { id: string; name: string } | undefined;
-  const toWh = toWhRow.rows[0] as { id: string; name: string } | undefined;
-
-  if (!fromWh || !toWh) throw new Error('One or both warehouses not found');
+  if (fromWh === undefined || toWh === undefined) throw new Error('One or both warehouses not found');
 
   // Verify the material exists.
   const material = await db.orm.public.Material
@@ -79,10 +75,7 @@ export async function transferStock(
   if (!material) throw new Error('Material not found');
 
   // Lock the material row too, so transfers + reservations serialize correctly.
-  await pool.query(
-    `SELECT id FROM materials WHERE id = $1 FOR NO KEY UPDATE`,
-    [materialId],
-  );
+  await lockMaterial(materialId);
 
   // Source warehouse on-hand for this material: sum of movements dated at the
   // source warehouse. We check the material's current_stock mirror as a fast
@@ -92,13 +85,12 @@ export async function transferStock(
   // summed). For a per-warehouse check we sum movements scoped to the source
   // warehouse. If current_stock < quantity globally, the transfer definitely
   // can't proceed; if it's enough globally, we still verify per-warehouse.
-  const sourceStock = await pool.query(
-    `SELECT COALESCE(SUM(quantity), 0) AS total
-     FROM stock_movements
-     WHERE material_id = $1 AND warehouse_id = $2`,
-    [materialId, fromWarehouseId],
-  );
-  const sourceQty = Number(sourceStock.rows[0]['total']);
+  const sourceMovements = await db.orm.public.StockMovement
+    .select('quantity')
+    .where((m) => m.materialId.eq(materialId))
+    .where((m) => m.warehouseId.eq(fromWarehouseId))
+    .all();
+  const sourceQty = sourceMovements.reduce((sum, m) => sum + m.quantity, 0);
 
   if (sourceQty < quantity) {
     throw new Error(
@@ -106,7 +98,7 @@ export async function transferStock(
     );
   }
 
-  const desc = reference ?? `Transfer ${quantity} units from "${fromWh.name}" to "${toWh.name}"`;
+  const desc = reference ?? `Transfer ${quantity} units from "${fromWh}" to "${toWh}"`;
 
   // Record the two movements. Outflow first (always negative), inflow second
   // (always positive). Both happen inside the same transaction so the transfer

@@ -29,17 +29,13 @@ export async function GET() {
       .all();
 
     // Attach item count to each order.
-    const result = await Promise.all(rows.map(async (row) => {
-      const itemCount = await db.orm.public.SalesOrderItem
-        .select('id')
-        .where((i) => i.salesOrderId.eq(row.id))
-        .all();
-      return {
-        ...row,
-        itemCount: itemCount.length,
-      };
-    }));
-
+    const items = await db.orm.public.SalesOrderItem
+      .select('salesOrderId')
+      .where((i) => i.salesOrderId.in(rows.map((r) => r.id)))
+      .all();
+    const counts = new Map<string, number>();
+    for (const i of items) counts.set(i.salesOrderId, (counts.get(i.salesOrderId) ?? 0) + 1);
+    const result = rows.map((row) => ({ ...row, itemCount: counts.get(row.id) ?? 0 }));
     return NextResponse.json(result);
   });
 }

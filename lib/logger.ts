@@ -27,7 +27,7 @@ function shouldLog(level: LogLevel): boolean {
 
 function tag(): string {
   if (process.env['NODE_APP_INSTANCE']) return `app-${process.env['NODE_APP_INSTANCE']}`;
-  return process.env['NODE_ENV'] === 'test' ? 'test' : 'web';
+  return process.env['SERVICE_NAME'] ?? (process.env['NODE_ENV'] === 'test' ? 'test' : 'web');
 }
 
 function formatArgs(level: LogLevel, message: string, data?: Record<string, unknown>): string {

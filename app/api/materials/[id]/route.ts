@@ -5,6 +5,8 @@ import { SESSION_COOKIE } from '@/server/auth/cookie';
 import { can } from '@/server/rabc/can';
 import { Action } from '@/server/rabc/permissions';
 import { withTenant } from '@/server/tenancy/withTenant';
+import { recordMovement } from '@/server/inventory/recordMovement';
+import { adjustReservation } from '@/server/inventory/reserve';
 import * as materials from '@/server/model/materials';
 
 export async function GET(
@@ -61,6 +63,26 @@ export async function PUT(
 
   return withTenant(tenantId, async () => {
     try {
+      // Stock counters never change by a plain update. A new on-hand value
+      // becomes an ADJUSTMENT in the ledger, so the history stays complete.
+      const current = await materials.getMaterial(id);
+      if (!current) return NextResponse.json({ error: 'Material not found' }, { status: 404 });
+      const { id: actorId, name: actorName } = session.user;
+      if (body.currentStock !== undefined) {
+        const quantity = Number(body.currentStock) - current.currentStock;
+        if (!Number.isInteger(quantity)) throw new Error('currentStock must be a whole number');
+        if (quantity !== 0) {
+          await recordMovement({
+            materialId: id, type: 'ADJUSTMENT', quantity, tenantId,
+            reference: 'Edited on the material page', actorUserId: actorId, actorName,
+          });
+        }
+      }
+      if (body.reservedQty !== undefined && Number(body.reservedQty) !== current.reservedQty) {
+        if (!Number.isInteger(Number(body.reservedQty))) throw new Error('reservedQty must be a whole number');
+        await adjustReservation(id, Number(body.reservedQty), tenantId, actorId, actorName);
+      }
+
       const updated = await materials.updateMaterial(id, {
         name: typeof body.name === 'string' ? body.name : undefined,
         sku: typeof body.sku === 'string' ? body.sku : undefined,
@@ -71,14 +93,6 @@ export async function PUT(
               ? body.description
               : null,
         unit: typeof body.unit === 'string' ? body.unit : undefined,
-        currentStock:
-          body.currentStock !== undefined
-            ? Number(body.currentStock)
-            : undefined,
-        reservedQty:
-          body.reservedQty !== undefined
-            ? Number(body.reservedQty)
-            : undefined,
         minStock:
           body.minStock !== undefined
             ? Number(body.minStock)

@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { cookies } from 'next/headers';
 import { getSessionUser } from '@/server/auth/session';
 import { SESSION_COOKIE } from '@/server/auth/cookie';
 import { can } from '@/server/rabc/can';
 import { Action } from '@/server/rabc/permissions';
 import { withTenant } from '@/server/tenancy/withTenant';
+import { enqueueJob } from '@/jobs/queues';
 import { reserveStock } from '@/server/inventory/reserve';
 
 export async function POST(
@@ -38,7 +39,7 @@ export async function POST(
     return NextResponse.json({ error: 'quantity must be a positive number' }, { status: 400 });
   }
 
-  return withTenant(tenantId, async () => {
+  const response = await withTenant(tenantId, async () => {
     try {
       const result = await reserveStock(
         materialId,
@@ -57,4 +58,10 @@ export async function POST(
       return NextResponse.json({ error: message }, { status: 400 });
     }
   });
+
+  // The stock change is committed. Check the stock rules in the background.
+  if (response.ok) {
+    after(() => enqueueJob('rules_evaluation', { tenantId, userId: session.user.id, userName: session.user.name }));
+  }
+  return response;
 }

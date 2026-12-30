@@ -26,16 +26,14 @@ export type ScheduleGridRow = {
  * Schedule production orders using a greedy earliest-due-date-first heuristic.
  *
  * Algorithm:
- *   1. Load all unscheduled/scheduled production orders for the tenant.
+ *   1. Load all production orders; skip completed and cancelled ones.
  *   2. Sort by scheduled date (earliest first), then by creation time.
- *   3. For each order, find the earliest available machine that:
- *      a. Is active.
- *      b. Has capacity for the order (simplified: one order per machine per day).
- *      c. Has all BOM materials available (on-hand >= quantity * qtyPerUnit).
- *   4. Assign the order to that machine on the earliest available date.
+ *   3. Leave out an order when any BOM material is short of what it needs.
+ *   4. Put the order on its own machine, or round-robin on another active
+ *      machine when its own is switched off.
  *
- * If no machine is available (all are booked or materials are short), the
- * order stays in SCHEDULED status without a machine assignment.
+ * This is a view, not an optimizer: it does not check daily machine capacity,
+ * and it does not subtract the stock of earlier orders from later ones.
  *
  * Returns a grid: machines × their assigned orders, suitable for rendering
  * a heat-grid / calendar view.
@@ -49,11 +47,14 @@ export async function scheduleProduction(tenantId: string): Promise<ScheduleGrid
 
   if (machines.length === 0) return [];
 
-  // Load all production orders for the tenant, newest first for display.
+  // Load all production orders, earliest due date first. Orders without a date
+  // come last, oldest first.
   const orders = await db.orm.public.ProductionOrder
     .select('id', 'productId', 'machineId', 'quantity', 'scheduledDate', 'status', 'createdAt')
     .orderBy((o) => o.createdAt.asc())
     .all();
+  const due = (o: (typeof orders)[number]) => (o.scheduledDate ? new Date(o.scheduledDate).getTime() : Infinity);
+  orders.sort((a, b) => (due(a) === due(b) ? 0 : due(a) - due(b)));
 
   // Load product info for each order.
   const ordersWithProducts: Array<{
@@ -101,9 +102,9 @@ export async function scheduleProduction(tenantId: string): Promise<ScheduleGrid
 
   const machineIndex = new Map(grid.map(g => [g.machineId, g]));
 
-  // Simple schedule: assign each order to the first available machine.
+  // Simple schedule: an order stays on the machine it was created for. If that
+  // machine is no longer active, the order goes round-robin to the others.
   // In a real system, this would be a proper constraint solver.
-  // For now, we distribute orders round-robin across machines.
   let machineIdx = 0;
 
   for (const op of ordersWithBom) {
@@ -127,8 +128,7 @@ export async function scheduleProduction(tenantId: string): Promise<ScheduleGrid
 
     if (!materialsAvailable) continue;
 
-    // Assign to the next machine in round-robin.
-    const targetMachine = grid[machineIdx % grid.length];
+    const targetMachine = machineIndex.get(op.order.machineId) ?? grid[machineIdx++ % grid.length];
     targetMachine.orders.push({
       id: op.order.id,
       productName: op.productName,
@@ -140,8 +140,6 @@ export async function scheduleProduction(tenantId: string): Promise<ScheduleGrid
       status: op.order.status,
       createdAt: op.order.createdAt,
     });
-
-    machineIdx++;
   }
 
   // Sort each machine's orders by scheduled date.

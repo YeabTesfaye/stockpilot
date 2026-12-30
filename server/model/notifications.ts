@@ -21,12 +21,11 @@ export async function listNotifications(userId: string): Promise<NotificationRow
 }
 
 export async function getUnreadCount(userId: string): Promise<number> {
-  const count = await db.orm.public.Notification
-    .select('id')
+  const { unread } = await db.orm.public.Notification
     .where((n) => n.userId.eq(userId))
     .where((n) => n.read.eq(false))
-    .count();
-  return Number(count);
+    .aggregate((a) => ({ unread: a.count() }));
+  return Number(unread);
 }
 
 export async function markAsRead(notificationId: string): Promise<void> {
@@ -38,5 +37,6 @@ export async function markAsRead(notificationId: string): Promise<void> {
 export async function markAllAsRead(userId: string): Promise<void> {
   await db.orm.public.Notification
     .where((n) => n.userId.eq(userId))
-    .update({ read: true });
+    .where((n) => n.read.eq(false))
+    .updateAll({ read: true });
 }

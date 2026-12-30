@@ -18,18 +18,18 @@ export async function listAuditLogs(tenantId: string, filter: AuditFilter = {}):
     offset = 0,
   } = filter;
 
-  const builder = db.orm.public.AuditLog
+  let builder = db.orm.public.AuditLog
     .select('id', 'tenantId', 'actorUserId', 'actorName', 'action', 'resourceType', 'resourceId', 'description', 'snapshot', 'createdAt')
     .where((a) => a.tenantId.eq(tenantId));
 
   if (resourceType) {
-    builder.where((a) => a.resourceType.eq(resourceType));
+    builder = builder.where((a) => a.resourceType.eq(resourceType));
   }
   if (startDate) {
-    builder.where((a) => a.createdAt.gte(startDate));
+    builder = builder.where((a) => a.createdAt.gte(startDate));
   }
   if (endDate) {
-    builder.where((a) => a.createdAt.lte(endDate));
+    builder = builder.where((a) => a.createdAt.lte(endDate));
   }
 
   const rows = await builder
@@ -44,18 +44,18 @@ export async function listAuditLogs(tenantId: string, filter: AuditFilter = {}):
 export async function countAuditLogs(tenantId: string, filter: AuditFilter = {}): Promise<number> {
   const { resourceType, startDate, endDate } = filter;
 
-  const builder = db.orm.public.AuditLog
+  let builder = db.orm.public.AuditLog
     .select('id')
     .where((a) => a.tenantId.eq(tenantId));
 
   if (resourceType) {
-    builder.where((a) => a.resourceType.eq(resourceType));
+    builder = builder.where((a) => a.resourceType.eq(resourceType));
   }
   if (startDate) {
-    builder.where((a) => a.createdAt.gte(startDate));
+    builder = builder.where((a) => a.createdAt.gte(startDate));
   }
   if (endDate) {
-    builder.where((a) => a.createdAt.lte(endDate));
+    builder = builder.where((a) => a.createdAt.lte(endDate));
   }
 
   const rows = await builder.all();

@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { belowReorderPoint } from './belowReorderPoint';
 
 /**
  * A material is below its reorder point when available stock (currentStock
@@ -12,31 +13,7 @@ export async function getMaterialsBelowReorderPoint(tenantId: string) {
     .select('id', 'name', 'sku', 'unit', 'minStock', 'currentStock', 'reservedQty')
     .all();
 
-  const below: Array<{
-    id: string;
-    name: string;
-    sku: string;
-    unit: string;
-    minStock: number;
-    currentStock: number;
-    reservedQty: number;
-    available: number;
-    shortage: number;
-  }> = [];
-
-  for (const row of rows) {
-    const available = row.currentStock - row.reservedQty;
-    if (available <= row.minStock) {
-      below.push({
-        ...row,
-        available,
-        shortage: Math.max(0, row.minStock - available + 1), // +1 to get back above point
-      });
-    }
-  }
-
-  below.sort((a, b) => a.available - b.available);
-  return below;
+  return belowReorderPoint(rows);
 }
 
 /**
@@ -48,9 +25,7 @@ export async function getMaterialsBelowReorderPoint(tenantId: string) {
  */
 export async function refreshReorderPointStatus(tenantId: string) {
   const below = await getMaterialsBelowReorderPoint(tenantId);
-  const total = await db.orm.public.Material
-    .select('id')
-    .count();
+  const { total } = await db.orm.public.Material.aggregate((a) => ({ total: a.count() }));
 
   return {
     totalMaterials: Number(total),

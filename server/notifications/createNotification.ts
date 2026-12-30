@@ -43,5 +43,5 @@ export async function markNotificationRead(notificationId: string, tenantId: str
 export async function markAllNotificationsRead(userId: string, tenantId: string): Promise<void> {
   await db.orm.public.Notification
     .where((n) => n.userId.eq(userId))
-    .update({ read: true });
+    .updateAll({ read: true });
 }
